@@ -129,7 +129,8 @@
         android:layout_height="match_parent"
         android:layout_gravity="start"
         android:orientation="vertical"
-        android:background="@color/lavender_surface"
+        android:background="@drawable/drawer_panel_background"
+        android:elevation="8dp"
         android:padding="12dp">
 
         <LinearLayout
@@ -194,44 +195,48 @@
 
         <Button
             android:id="@+id/drawer_btn_add"
+            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:backgroundTint="@color/drawer_green"
             android:text="@string/add_account"
-            android:textColor="@android:color/white" />
+            android:textColor="@color/ink" />
 
         <Button
             android:id="@+id/drawer_btn_home"
+            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:backgroundTint="@color/muse_blue"
             android:text="@string/muse_home"
-            android:textColor="@android:color/white" />
+            android:textColor="@color/ink" />
 
         <Button
             android:id="@+id/drawer_btn_reload"
+            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:backgroundTint="@color/drawer_purple"
             android:text="@string/reload_page"
-            android:textColor="@android:color/white" />
+            android:textColor="@color/ink" />
 
         <Button
             android:id="@+id/drawer_btn_settings"
+            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="@string/settings" />
+            android:text="@string/settings"
+            android:textColor="@color/ink" />
 
         <Button
             android:id="@+id/drawer_btn_ip"
+            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="@string/check_ip" />
+            android:text="@string/check_ip"
+            android:textColor="@color/ink" />
 
     </LinearLayout>
 

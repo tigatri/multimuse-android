@@ -1,0 +1,56 @@
+package com.multimuse.app.ui
+
+import android.content.Context
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.multimuse.app.data.LocaleHelper
+import com.multimuse.app.ui.theme.MultiMuseTheme
+import com.multimuse.app.ui.theme.resolveDarkTheme
+import com.multimuse.app.web.AccountWebActivity
+
+/**
+ * Activity utama (proses utama): daftar akun + pengaturan + cek IP.
+ * WebView login TIDAK tinggal di sini — tiap akun dibuka lewat
+ * AccountWebActivity di proses :webview_N-nya sendiri.
+ *
+ * Tema (warna + mode Terang/Gelap) dibaca dari pengaturan tersimpan dan
+ * diterapkan di sini lewat MultiMuseTheme; bahasa diterapkan lewat
+ * attachBaseContext (LocaleHelper) sebelum layout pertama dibuat.
+ */
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: MainViewModel by viewModels()
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrapContext(newBase))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            val settings by viewModel.settings.collectAsState()
+            MultiMuseTheme(
+                themeColor = settings.themeColor,
+                darkTheme = resolveDarkTheme(settings.themeMode)
+            ) {
+                MainScreen(
+                    viewModel = viewModel,
+                    onOpenAccount = { account ->
+                        startActivity(
+                            AccountWebActivity.createIntent(
+                                this,
+                                account.id,
+                                account.name,
+                                account.slot
+                            )
+                        )
+                    }
+                )
+            }
+        }
+    }
+}

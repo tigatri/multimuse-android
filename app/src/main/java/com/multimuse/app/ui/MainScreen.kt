@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -42,7 +41,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -114,19 +112,8 @@ fun MainScreen(
         drawerContent = {
             ModalDrawerSheet(drawerContainerColor = LavenderSurface) {
                 DrawerContent(
-                    accounts = accounts,
-                    activeId = activeId,
                     isAdding = viewModel.isAddingAccount,
-                    menuFor = menuFor,
-                    onMenuForChange = { menuFor = it },
-                    onOpenAccount = {
-                        closeDrawer()
-                        viewModel.setActiveAccount(it.id)
-                        onOpenAccount(it)
-                    },
                     onAddAccount = { viewModel.addAccount(onOpenAccount) },
-                    onRenameRequest = { renameTarget = it; renameText = it.name },
-                    onRemoveRequest = { removeTarget = it },
                     onHome = {
                         closeDrawer()
                         viewModel.activeAccount()?.let { onOpenAccount(it) }
@@ -179,7 +166,11 @@ fun MainScreen(
                         activeId = activeId,
                         onOpenAccount = onOpenAccount,
                         onAddAccount = { viewModel.addAccount(onOpenAccount) },
-                        isAdding = viewModel.isAddingAccount
+                        isAdding = viewModel.isAddingAccount,
+                        menuFor = menuFor,
+                        onMenuForChange = { menuFor = it },
+                        onRenameRequest = { renameTarget = it; renameText = it.name },
+                        onRemoveRequest = { removeTarget = it }
                     )
                     // Pengaturan tampil sebagai OVERLAY (dialog) di atas daftar
                     // akun, bukan mengganti halaman — kontennya tetap sama.
@@ -188,7 +179,11 @@ fun MainScreen(
                         activeId = activeId,
                         onOpenAccount = onOpenAccount,
                         onAddAccount = { viewModel.addAccount(onOpenAccount) },
-                        isAdding = viewModel.isAddingAccount
+                        isAdding = viewModel.isAddingAccount,
+                        menuFor = menuFor,
+                        onMenuForChange = { menuFor = it },
+                        onRenameRequest = { renameTarget = it; renameText = it.name },
+                        onRemoveRequest = { removeTarget = it }
                     )
                     Screen.IP_CHECK -> IpCheckScreen(viewModel = viewModel)
                 }
@@ -281,15 +276,8 @@ fun MainScreen(
 
 @Composable
 private fun DrawerContent(
-    accounts: List<Account>,
-    activeId: String?,
     isAdding: Boolean,
-    menuFor: String?,
-    onMenuForChange: (String?) -> Unit,
-    onOpenAccount: (Account) -> Unit,
     onAddAccount: () -> Unit,
-    onRenameRequest: (Account) -> Unit,
-    onRemoveRequest: (Account) -> Unit,
     onHome: () -> Unit,
     onReload: () -> Unit,
     onSettings: () -> Unit,
@@ -319,65 +307,6 @@ private fun DrawerContent(
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Text(
-                stringResource(R.string.drawer_workspace),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(6.dp))
-        }
-
-        items(accounts, key = { it.id }) { account ->
-            val isActive = account.id == activeId
-            NavigationDrawerItem(
-                label = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(if (isActive) ActiveGreen else SleepingGray)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Column {
-                            Text(account.name, fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal)
-                            Text(
-                                if (isActive) stringResource(R.string.status_active)
-                                else stringResource(R.string.status_sleeping),
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
-                    }
-                },
-                selected = isActive,
-                onClick = { onOpenAccount(account) },
-                badge = {
-                    Box {
-                        IconButton(onClick = { onMenuForChange(account.id) }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.account_options))
-                        }
-                        DropdownMenu(
-                            expanded = menuFor == account.id,
-                            onDismissRequest = { onMenuForChange(null) }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.open)) },
-                                onClick = { onMenuForChange(null); onOpenAccount(account) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.rename)) },
-                                leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                                onClick = { onMenuForChange(null); onRenameRequest(account) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.remove)) },
-                                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
-                                onClick = { onMenuForChange(null); onRemoveRequest(account) }
-                            )
-                        }
-                    }
-                }
-            )
         }
 
         item {
@@ -437,9 +366,12 @@ private fun AccountsContent(
     activeId: String?,
     onOpenAccount: (Account) -> Unit,
     onAddAccount: () -> Unit,
-    isAdding: Boolean
+    isAdding: Boolean,
+    menuFor: String?,
+    onMenuForChange: (String?) -> Unit,
+    onRenameRequest: (Account) -> Unit,
+    onRemoveRequest: (Account) -> Unit
 ) {
-    val active = accounts.firstOrNull { it.id == activeId } ?: accounts.firstOrNull()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -448,33 +380,6 @@ private fun AccountsContent(
     ) {
         item {
             Text(stringResource(R.string.accounts_title), style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                stringResource(R.string.accounts_note),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        if (active != null) {
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = LavenderSurface)
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(active.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text(
-                            stringResource(R.string.active_account_info, active.slot),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Button(
-                            onClick = { onOpenAccount(active) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(stringResource(R.string.open_in_webview, active.name)) }
-                    }
-                }
-            }
         }
         items(accounts, key = { it.id }) { account ->
             Card(
@@ -500,6 +405,30 @@ private fun AccountsContent(
                         else stringResource(R.string.status_sleeping),
                         style = MaterialTheme.typography.labelSmall
                     )
+                    Box {
+                        IconButton(onClick = { onMenuForChange(account.id) }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.account_options))
+                        }
+                        DropdownMenu(
+                            expanded = menuFor == account.id,
+                            onDismissRequest = { onMenuForChange(null) }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.open)) },
+                                onClick = { onMenuForChange(null); onOpenAccount(account) }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.rename)) },
+                                leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                                onClick = { onMenuForChange(null); onRenameRequest(account) }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.remove)) },
+                                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                                onClick = { onMenuForChange(null); onRemoveRequest(account) }
+                            )
+                        }
+                    }
                 }
             }
         }

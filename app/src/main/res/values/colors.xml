@@ -4,5 +4,7 @@
     <color name="lavender_surface">#E9E4F8</color>
     <color name="lavender_border">#D9D2F0</color>
     <color name="muse_blue">#2563EB</color>
+    <color name="drawer_green">#22C55E</color>
+    <color name="drawer_purple">#7C3AED</color>
     <color name="ink">#1A1A2E</color>
 </resources>

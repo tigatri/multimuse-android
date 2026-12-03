@@ -104,6 +104,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Hapus beberapa akun sekaligus (dari mode tandai). Minimal satu akun
+     *  harus tersisa — akun yang tidak bisa dihapus dilewati. */
+    fun removeAccounts(ids: Set<String>) {
+        viewModelScope.launch {
+            var removed = 0
+            for (id in ids) {
+                if (repository.removeAccount(id)) removed++
+            }
+            message = if (removed > 0) app.getString(R.string.msg_accounts_removed, removed)
+            else app.getString(R.string.msg_account_remove_min)
+        }
+    }
+
     fun removeAccount(id: String) {
         viewModelScope.launch {
             val ok = repository.removeAccount(id)

@@ -1,7 +1,9 @@
 package com.multimuse.app.ui
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,8 +38,10 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
@@ -106,6 +110,32 @@ fun MainScreen(
     var renameText by remember { mutableStateOf("") }
     var removeTarget by remember { mutableStateOf<Account?>(null) }
     var menuFor by remember { mutableStateOf<String?>(null) }
+    // Mode tandai: tekan lama pada akun untuk memilih beberapa akun
+    // sekaligus, lalu hapus semuanya dari bilah aksi yang muncul.
+    var selectionMode by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showDeleteSelected by remember { mutableStateOf(false) }
+    val toggleSelect: (String) -> Unit = { id ->
+        val next = selectedIds.toMutableSet().apply {
+            if (contains(id)) remove(id) else add(id)
+        }
+        selectedIds = next
+        if (next.isEmpty()) selectionMode = false
+    }
+    val longPressAccount: (Account) -> Unit = { account ->
+        if (!selectionMode) {
+            selectionMode = true
+            selectedIds = setOf(account.id)
+        } else {
+            toggleSelect(account.id)
+        }
+    }
+    val exitSelection: () -> Unit = {
+        selectionMode = false
+        selectedIds = emptySet()
+    }
+    // Tombol kembali keluar dari mode tandai, bukan dari aplikasi.
+    BackHandler(enabled = selectionMode) { exitSelection() }
 
     LaunchedEffect(message) {
         if (message != null) {
@@ -183,7 +213,13 @@ fun MainScreen(
                         menuFor = menuFor,
                         onMenuForChange = { menuFor = it },
                         onRenameRequest = { renameTarget = it; renameText = it.name },
-                        onRemoveRequest = { removeTarget = it }
+                        onRemoveRequest = { removeTarget = it },
+                        selectionMode = selectionMode,
+                        selectedIds = selectedIds,
+                        onToggleSelect = toggleSelect,
+                        onLongPressAccount = longPressAccount,
+                        onExitSelection = exitSelection,
+                        onDeleteSelected = { showDeleteSelected = true }
                     )
                     // Pengaturan tampil sebagai OVERLAY (dialog) di atas daftar
                     // akun, bukan mengganti halaman — kontennya tetap sama.
@@ -196,7 +232,13 @@ fun MainScreen(
                         menuFor = menuFor,
                         onMenuForChange = { menuFor = it },
                         onRenameRequest = { renameTarget = it; renameText = it.name },
-                        onRemoveRequest = { removeTarget = it }
+                        onRemoveRequest = { removeTarget = it },
+                        selectionMode = selectionMode,
+                        selectedIds = selectedIds,
+                        onToggleSelect = toggleSelect,
+                        onLongPressAccount = longPressAccount,
+                        onExitSelection = exitSelection,
+                        onDeleteSelected = { showDeleteSelected = true }
                     )
                     Screen.IP_CHECK -> IpCheckScreen(viewModel = viewModel)
                 }
@@ -286,6 +328,25 @@ fun MainScreen(
             },
             dismissButton = {
                 TextButton(onClick = { removeTarget = null }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+
+    // Dialog konfirmasi hapus akun-akun yang ditandai (tekan lama).
+    if (showDeleteSelected) {
+        AlertDialog(
+            onDismissRequest = { showDeleteSelected = false },
+            title = { Text(stringResource(R.string.delete_accounts_title)) },
+            text = { Text(stringResource(R.string.delete_accounts_text, selectedIds.size)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteSelected = false
+                    viewModel.removeAccounts(selectedIds)
+                    exitSelection()
+                }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteSelected = false }) { Text(stringResource(R.string.cancel)) }
             }
         )
     }
@@ -387,7 +448,13 @@ private fun AccountsContent(
     menuFor: String?,
     onMenuForChange: (String?) -> Unit,
     onRenameRequest: (Account) -> Unit,
-    onRemoveRequest: (Account) -> Unit
+    onRemoveRequest: (Account) -> Unit,
+    selectionMode: Boolean,
+    selectedIds: Set<String>,
+    onToggleSelect: (String) -> Unit,
+    onLongPressAccount: (Account) -> Unit,
+    onExitSelection: () -> Unit,
+    onDeleteSelected: () -> Unit
 ) {
     // Layar lebar (tablet, >= 600dp): daftar akun tampil sebagai grid yang
     // mengisi lebar; layar sempit tetap daftar vertikal satu kolom.
@@ -400,13 +467,20 @@ private fun AccountsContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (selectionMode) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        SelectionBar(selectedIds.size, onExitSelection, onDeleteSelected)
+                    }
+                }
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Text(stringResource(R.string.accounts_title), style = MaterialTheme.typography.titleLarge)
                 }
                 items(accounts, key = { it.id }) { account ->
                     AccountCard(
                         account, activeId, onOpenAccount,
-                        menuFor, onMenuForChange, onRenameRequest, onRemoveRequest
+                        menuFor, onMenuForChange, onRenameRequest, onRemoveRequest,
+                        selectionMode, selectedIds.contains(account.id),
+                        onToggleSelect, onLongPressAccount
                     )
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -420,19 +494,53 @@ private fun AccountsContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (selectionMode) {
+                    item {
+                        SelectionBar(selectedIds.size, onExitSelection, onDeleteSelected)
+                    }
+                }
                 item {
                     Text(stringResource(R.string.accounts_title), style = MaterialTheme.typography.titleLarge)
                 }
                 items(accounts, key = { it.id }) { account ->
                     AccountCard(
                         account, activeId, onOpenAccount,
-                        menuFor, onMenuForChange, onRenameRequest, onRemoveRequest
+                        menuFor, onMenuForChange, onRenameRequest, onRemoveRequest,
+                        selectionMode, selectedIds.contains(account.id),
+                        onToggleSelect, onLongPressAccount
                     )
                 }
                 item {
                     AddAccountButton(onAddAccount, isAdding)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SelectionBar(
+    selectedCount: Int,
+    onExitSelection: () -> Unit,
+    onDeleteSelected: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            stringResource(R.string.selected_count, selectedCount),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f)
+        )
+        TextButton(onClick = onExitSelection) {
+            Text(stringResource(R.string.cancel))
+        }
+        Button(
+            onClick = onDeleteSelected,
+            enabled = selectedCount > 0
+        ) {
+            Text(stringResource(R.string.delete))
         }
     }
 }
@@ -445,11 +553,24 @@ private fun AccountCard(
     menuFor: String?,
     onMenuForChange: (String?) -> Unit,
     onRenameRequest: (Account) -> Unit,
-    onRemoveRequest: (Account) -> Unit
+    onRemoveRequest: (Account) -> Unit,
+    selectionMode: Boolean,
+    selected: Boolean,
+    onToggleSelect: (String) -> Unit,
+    onLongPressAccount: (Account) -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = { onOpenAccount(account) }
+        modifier = Modifier.combinedClickable(
+            onClick = {
+                if (selectionMode) onToggleSelect(account.id)
+                else onOpenAccount(account)
+            },
+            onLongClick = { onLongPressAccount(account) }
+        ),
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surfaceVariant
+        )
     ) {
         Row(
             modifier = Modifier
@@ -457,13 +578,21 @@ private fun AccountCard(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(if (account.id == activeId) ActiveGreen else SleepingGray)
-            )
-            Spacer(Modifier.width(12.dp))
+            if (selectionMode) {
+                Checkbox(
+                    checked = selected,
+                    onCheckedChange = { onToggleSelect(account.id) }
+                )
+                Spacer(Modifier.width(4.dp))
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(if (account.id == activeId) ActiveGreen else SleepingGray)
+                )
+                Spacer(Modifier.width(12.dp))
+            }
             Text(account.name, modifier = Modifier.weight(1f))
             Text(
                 if (account.id == activeId) stringResource(R.string.status_active)

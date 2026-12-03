@@ -2,10 +2,7 @@ package com.multimuse.app.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,8 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.AlertDialog
@@ -32,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -203,91 +197,121 @@ private fun GeneralTab(
 
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.general_language), style = MaterialTheme.typography.titleMedium)
-        RadioRow(
-            label = stringResource(R.string.lang_indonesian),
-            selected = settings.language == "id",
-            onClick = {
-                viewModel.updateLanguage("id") { onRecreate() }
-            }
-        )
-        RadioRow(
-            label = stringResource(R.string.lang_english),
-            selected = settings.language == "en",
-            onClick = {
-                viewModel.updateLanguage("en") { onRecreate() }
-            }
-        )
+        var langExpanded by remember { mutableStateOf(false) }
+        SettingsDropdown(
+            valueLabel = if (settings.language == "en") stringResource(R.string.lang_english)
+            else stringResource(R.string.lang_indonesian),
+            expanded = langExpanded,
+            onExpandedChange = { langExpanded = it }
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.lang_indonesian)) },
+                onClick = {
+                    viewModel.updateLanguage("id") { onRecreate() }
+                    langExpanded = false
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.lang_english)) },
+                onClick = {
+                    viewModel.updateLanguage("en") { onRecreate() }
+                    langExpanded = false
+                }
+            )
+        }
 
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.general_appearance), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.appearance_color), style = MaterialTheme.typography.bodyMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        var colorExpanded by remember { mutableStateOf(false) }
+        SettingsDropdown(
+            valueLabel = stringResource(
+                when (settings.themeColor) {
+                    "purple" -> R.string.color_purple
+                    "green" -> R.string.color_green
+                    "orange" -> R.string.color_orange
+                    else -> R.string.color_blue
+                }
+            ),
+            expanded = colorExpanded,
+            onExpandedChange = { colorExpanded = it }
+        ) {
             ThemeColorChoices.forEach { key ->
-                val seed = themeSeedColor(key)
                 val labelRes = when (key) {
                     "purple" -> R.string.color_purple
                     "green" -> R.string.color_green
                     "orange" -> R.string.color_orange
                     else -> R.string.color_blue
                 }
-                val selected = settings.themeColor == key
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(seed)
-                        .border(
-                            BorderStroke(
-                                width = if (selected) 3.dp else 1.dp,
-                                color = if (selected) MaterialTheme.colorScheme.onSurface
-                                else MaterialTheme.colorScheme.outline
-                            ),
-                            CircleShape
+                DropdownMenuItem(
+                    text = { Text(stringResource(labelRes)) },
+                    leadingIcon = {
+                        Box(
+                            modifier = Modifier
+                                .size(16.dp)
+                                .clip(CircleShape)
+                                .background(themeSeedColor(key))
                         )
-                        .clickable {
-                            viewModel.updateSettings { it.copy(themeColor = key) }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (selected) {
-                        Icon(
-                            Icons.Default.Check,
-                            contentDescription = stringResource(labelRes),
-                            tint = Color.White
-                        )
+                    },
+                    onClick = {
+                        viewModel.updateSettings { it.copy(themeColor = key) }
+                        colorExpanded = false
                     }
-                }
+                )
             }
         }
         Text(stringResource(R.string.appearance_mode), style = MaterialTheme.typography.bodyMedium)
-        RadioRow(
-            label = stringResource(R.string.mode_light),
-            selected = settings.themeMode == "light",
-            onClick = { viewModel.updateSettings { it.copy(themeMode = "light") } }
-        )
-        RadioRow(
-            label = stringResource(R.string.mode_dark),
-            selected = settings.themeMode == "dark",
-            onClick = { viewModel.updateSettings { it.copy(themeMode = "dark") } }
-        )
-        RadioRow(
-            label = stringResource(R.string.mode_system),
-            selected = settings.themeMode == "system",
-            onClick = { viewModel.updateSettings { it.copy(themeMode = "system") } }
-        )
+        var modeExpanded by remember { mutableStateOf(false) }
+        SettingsDropdown(
+            valueLabel = stringResource(
+                when (settings.themeMode) {
+                    "light" -> R.string.mode_light
+                    "dark" -> R.string.mode_dark
+                    else -> R.string.mode_system
+                }
+            ),
+            expanded = modeExpanded,
+            onExpandedChange = { modeExpanded = it }
+        ) {
+            listOf(
+                "light" to R.string.mode_light,
+                "dark" to R.string.mode_dark,
+                "system" to R.string.mode_system
+            ).forEach { (mode, labelRes) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(labelRes)) },
+                    onClick = {
+                        viewModel.updateSettings { it.copy(themeMode = mode) }
+                        modeExpanded = false
+                    }
+                )
+            }
+        }
     }
 }
 
+/** Dropdown gaya yang sama seperti zona waktu: tombol menampilkan nilai
+ *  saat ini, ketuk untuk membuka daftar pilihan. */
 @Composable
-private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-    ) {
-        RadioButton(selected = selected, onClick = onClick)
-        Text(label)
+private fun SettingsDropdown(
+    valueLabel: String,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Box {
+        OutlinedButton(
+            onClick = { onExpandedChange(true) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(valueLabel, modifier = Modifier.weight(1f))
+            Text("▾")
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { onExpandedChange(false) },
+            content = content
+        )
     }
 }
 
@@ -311,52 +335,62 @@ private fun BrowserTab(viewModel: MainViewModel, settings: AppSettings) {
         Text(stringResource(R.string.browser_proxy), style = MaterialTheme.typography.titleMedium)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.proxy_enable), modifier = Modifier.weight(1f))
-            Switch(checked = proxyEnabled, onCheckedChange = { proxyEnabled = it })
+            Switch(
+                checked = proxyEnabled,
+                onCheckedChange = { checked ->
+                    // Langsung disimpan — tombol Simpan ikut tersembunyi
+                    // saat proxy nonaktif, jadi tidak ada tempat lain
+                    // untuk menyimpan perubahan saklar ini.
+                    proxyEnabled = checked
+                    viewModel.updateSettings { it.copy(proxyEnabled = checked) }
+                }
+            )
         }
-        OutlinedTextField(
-            value = proxyHost,
-            onValueChange = { proxyHost = it },
-            label = { Text(stringResource(R.string.proxy_host_hint)) },
-            singleLine = true,
-            enabled = proxyEnabled,
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedTextField(
-            value = proxyPort,
-            onValueChange = { proxyPort = it.filter { c -> c.isDigit() }.take(5) },
-            label = { Text(stringResource(R.string.proxy_port_hint)) },
-            singleLine = true,
-            enabled = proxyEnabled,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Button(
-            onClick = {
-                val port = proxyPort.toIntOrNull()?.coerceIn(1, 65535) ?: 8080
-                viewModel.saveSettings(
-                    settings.copy(
-                        proxyEnabled = proxyEnabled,
-                        proxyHost = proxyHost.trim(),
-                        proxyPort = port
+        // Form proxy hanya tampil saat proxy aktif.
+        if (proxyEnabled) {
+            OutlinedTextField(
+                value = proxyHost,
+                onValueChange = { proxyHost = it },
+                label = { Text(stringResource(R.string.proxy_host_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = proxyPort,
+                onValueChange = { proxyPort = it.filter { c -> c.isDigit() }.take(5) },
+                label = { Text(stringResource(R.string.proxy_port_hint)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(
+                onClick = {
+                    val port = proxyPort.toIntOrNull()?.coerceIn(1, 65535) ?: 8080
+                    viewModel.saveSettings(
+                        settings.copy(
+                            proxyEnabled = proxyEnabled,
+                            proxyHost = proxyHost.trim(),
+                            proxyPort = port
+                        )
                     )
-                )
-            },
-            enabled = !viewModel.isSavingSettings,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            if (viewModel.isSavingSettings) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.saving))
-            } else {
-                Text(stringResource(R.string.save))
+                },
+                enabled = !viewModel.isSavingSettings,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (viewModel.isSavingSettings) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.saving))
+                } else {
+                    Text(stringResource(R.string.save))
+                }
             }
+            Text(
+                stringResource(R.string.proxy_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-        Text(
-            stringResource(R.string.proxy_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
 
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.general_timezone), style = MaterialTheme.typography.titleMedium)
@@ -415,16 +449,29 @@ private fun BrowserTab(viewModel: MainViewModel, settings: AppSettings) {
                 stringResource(R.string.browser_mode_for, activeAccount.name),
                 style = MaterialTheme.typography.bodyMedium
             )
-            RadioRow(
-                label = stringResource(R.string.browser_mode_normal),
-                selected = activeAccount.browsingMode != "private",
-                onClick = { viewModel.setBrowsingMode(activeAccount.id, "normal") }
-            )
-            RadioRow(
-                label = stringResource(R.string.browser_mode_private),
-                selected = activeAccount.browsingMode == "private",
-                onClick = { viewModel.setBrowsingMode(activeAccount.id, "private") }
-            )
+            var modeExpanded by remember { mutableStateOf(false) }
+            SettingsDropdown(
+                valueLabel = if (activeAccount.browsingMode == "private")
+                    stringResource(R.string.browser_mode_private)
+                else stringResource(R.string.browser_mode_normal),
+                expanded = modeExpanded,
+                onExpandedChange = { modeExpanded = it }
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.browser_mode_normal)) },
+                    onClick = {
+                        viewModel.setBrowsingMode(activeAccount.id, "normal")
+                        modeExpanded = false
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.browser_mode_private)) },
+                    onClick = {
+                        viewModel.setBrowsingMode(activeAccount.id, "private")
+                        modeExpanded = false
+                    }
+                )
+            }
             Text(
                 stringResource(R.string.browser_mode_note_private),
                 style = MaterialTheme.typography.bodySmall,

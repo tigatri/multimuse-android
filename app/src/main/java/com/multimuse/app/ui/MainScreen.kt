@@ -1,5 +1,6 @@
 package com.multimuse.app.ui
 
+import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -96,6 +98,9 @@ fun MainScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val message = viewModel.message
+    // Activity asli (bukan context Dialog) — dipakai untuk recreate saat
+    // bahasa diganti di overlay Pengaturan.
+    val activity = LocalContext.current as? Activity
 
     var renameTarget by remember { mutableStateOf<Account?>(null) }
     var renameText by remember { mutableStateOf("") }
@@ -121,10 +126,12 @@ fun MainScreen(
                     isAdding = viewModel.isAddingAccount,
                     onAddAccount = { viewModel.addAccount() },
                     onHome = {
+                        // Kembali ke halaman depan aplikasi (daftar akun).
                         closeDrawer()
-                        viewModel.activeAccount()?.let { onOpenAccount(it) }
+                        viewModel.showScreen(Screen.ACCOUNTS)
                     },
                     onReload = {
+                        // Refresh halaman akun aktif: buka ulang WebView-nya.
                         closeDrawer()
                         viewModel.activeAccount()?.let { onOpenAccount(it) }
                     },
@@ -228,7 +235,11 @@ fun MainScreen(
                         }
                     }
                     Box(modifier = Modifier.weight(1f)) {
-                        SettingsScreen(viewModel = viewModel, showTitle = false)
+                        SettingsScreen(
+                            viewModel = viewModel,
+                            showTitle = false,
+                            onRecreate = { activity?.recreate() }
+                        )
                     }
                 }
             }

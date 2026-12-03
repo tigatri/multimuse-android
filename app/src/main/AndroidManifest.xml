@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MultiMuse — AndroidManifest.
+
+  ISOLASI PER AKUN (baca juga README.md § "Isolasi per akun"):
+  - MainActivity berjalan di proses utama aplikasi.
+  - AccountWebActivity (WebView) berjalan di proses TERPISAH (:webview).
+    Di dalam proses itu, sebelum WebView pertama dibuat, Activity memanggil
+    WebView.setDataDirectorySuffix(<suffix akun>) sehingga cookie, cache,
+    localStorage, dan IndexedDB akun itu tersimpan di direktorinya sendiri.
+  - Karena nama proses di Manifest bersifat STATIS (tidak bisa dibuat
+    dinamis per akun), dipakai activity-alias sebagai "slot" proses:
+    WebViewSlot1..4 -> :webview_1 .. :webview_4. Tiap akun mendapat satu
+    slot saat dibuat. Hanya SATU WebView yang tampil dalam satu waktu;
+    saat pindah akun, Activity WebView lama di-finish dan prosesnya
+    dimatikan (lihat AccountWebActivity.onDestroy), sehingga proses
+    berikutnya start bersih dan bisa memakai suffix akun yang baru.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:name=".MultiMuseApp"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.MultiMuse">
+
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.MultiMuse">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- WebView akun — proses terpisah dari proses utama. -->
+        <activity
+            android:name=".web.AccountWebActivity"
+            android:exported="false"
+            android:process=":webview"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@style/Theme.MultiMuse" />
+
+        <!-- Slot proses per akun (lihat catatan di atas). -->
+        <activity-alias
+            android:name=".WebViewSlot1"
+            android:targetActivity=".web.AccountWebActivity"
+            android:exported="false"
+            android:process=":webview_1" />
+        <activity-alias
+            android:name=".WebViewSlot2"
+            android:targetActivity=".web.AccountWebActivity"
+            android:exported="false"
+            android:process=":webview_2" />
+        <activity-alias
+            android:name=".WebViewSlot3"
+            android:targetActivity=".web.AccountWebActivity"
+            android:exported="false"
+            android:process=":webview_3" />
+        <activity-alias
+            android:name=".WebViewSlot4"
+            android:targetActivity=".web.AccountWebActivity"
+            android:exported="false"
+            android:process=":webview_4" />
+
+    </application>
+
+</manifest>

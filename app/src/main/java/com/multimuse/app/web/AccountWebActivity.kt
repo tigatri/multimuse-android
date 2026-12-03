@@ -2,17 +2,14 @@ package com.multimuse.app.web
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Process
-import android.view.Gravity
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -190,43 +187,12 @@ class AccountWebActivity : ComponentActivity() {
     private fun setDrawer(open: Boolean) {
         drawerOpen = open
         if (open) {
-            refreshDrawerAccounts()
             drawerScrim.visibility = View.VISIBLE
             drawerPanel.animate().translationX(0f).setDuration(200).start()
         } else {
             drawerScrim.visibility = View.GONE
             drawerPanel.animate().translationX(-drawerPanel.width.toFloat())
                 .setDuration(200).start()
-        }
-    }
-
-    /** Isi ulang daftar akun di drawer (status Aktif/Tidur ikut diperbarui). */
-    private fun refreshDrawerAccounts() {
-        val container = findViewById<LinearLayout>(R.id.drawer_accounts)
-        container.removeAllViews()
-        val accounts = runCatching { runBlocking { repository.accounts() } }
-            .getOrDefault(emptyList())
-        val activeId = runCatching { runBlocking { repository.activeAccountId() } }
-            .getOrNull()
-        for (account in accounts) {
-            val isActive = account.id == activeId
-            val row = Button(this, null, android.R.attr.borderlessButtonStyle).apply {
-                text = "${if (isActive) "●" else "○"}  ${account.name} — " +
-                    getString(
-                        if (isActive) R.string.status_active
-                        else R.string.status_sleeping
-                    )
-                gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                setTypeface(null, if (isActive) Typeface.BOLD else Typeface.NORMAL)
-                setOnClickListener {
-                    if (account.id == accountId) {
-                        setDrawer(false)
-                    } else {
-                        openAccount(account)
-                    }
-                }
-            }
-            container.addView(row)
         }
     }
 

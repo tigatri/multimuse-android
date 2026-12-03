@@ -59,7 +59,8 @@ data class AppSettings(
     val proxyPort: Int = 8080,
     val language: String = "id",
     val themeColor: String = "blue",
-    val themeMode: String = "system"
+    val themeMode: String = "system",
+    val timezone: String = "Asia/Jakarta"
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("defaultAccountName", defaultAccountName)
@@ -69,9 +70,15 @@ data class AppSettings(
         put("language", language)
         put("themeColor", themeColor)
         put("themeMode", themeMode)
+        put("timezone", timezone)
     }
 
     companion object {
+        /** Pilihan zona waktu di Pengaturan > Umum. */
+        val TIMEZONE_OPTIONS = listOf(
+            "Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "Asia/Singapore", "UTC"
+        )
+
         fun fromJson(o: JSONObject?): AppSettings {
             if (o == null) return AppSettings()
             return AppSettings(
@@ -86,7 +93,10 @@ data class AppSettings(
                 } ?: "blue",
                 themeMode = o.optString("themeMode", "system").takeIf {
                     it in setOf("light", "dark", "system")
-                } ?: "system"
+                } ?: "system",
+                timezone = o.optString("timezone", "Asia/Jakarta").takeIf {
+                    it in TIMEZONE_OPTIONS
+                } ?: "Asia/Jakarta"
             )
         }
     }

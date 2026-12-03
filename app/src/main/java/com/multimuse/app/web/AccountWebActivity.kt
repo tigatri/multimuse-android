@@ -121,11 +121,13 @@ class AccountWebActivity : ComponentActivity() {
 
         // Aksi cepat di drawer.
         findViewById<Button>(R.id.drawer_btn_add).setOnClickListener {
+            // Akun baru dibuat lalu kembali ke daftar akun — WebView-nya
+            // TIDAK langsung dibuka; pengguna memilih sendiri dari daftar.
             val account = runCatching {
                 runBlocking { repository.addAccount() }
             }.getOrNull()
             if (account != null) {
-                openAccount(account)
+                finish()
             } else {
                 Toast.makeText(
                     this,

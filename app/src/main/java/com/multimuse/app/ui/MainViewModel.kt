@@ -246,7 +246,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun checkIp() {
         viewModelScope.launch {
             ipState = IpState.Loading
-            val result = runCatching { IpChecker.check(repository.settings().first()) }
+            val result = runCatching { IpChecker.check(repository.settings()) }
             ipState = result.fold(
                 onSuccess = { IpState.Done(it) },
                 onFailure = { IpState.Error(app.getString(R.string.msg_ip_failed, it.message ?: "?")) }

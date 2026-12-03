@@ -82,14 +82,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         message = null
     }
 
-    fun addAccount(onAdded: (Account) -> Unit) {
+    /** Tambah akun baru. TIDAK langsung membuka WebView-nya — pengguna
+     *  memilih sendiri akun yang dibuka dari daftar. */
+    fun addAccount() {
         viewModelScope.launch {
             isAddingAccount = true
             val account = runCatching { repository.addAccount() }.getOrNull()
             isAddingAccount = false
             if (account != null) {
                 message = app.getString(R.string.msg_account_added, account.name)
-                onAdded(account)
             } else {
                 message = app.getString(R.string.msg_account_add_failed)
             }

@@ -3,7 +3,9 @@ package com.multimuse.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -14,6 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -113,7 +119,7 @@ fun MainScreen(
             ModalDrawerSheet(drawerContainerColor = LavenderSurface) {
                 DrawerContent(
                     isAdding = viewModel.isAddingAccount,
-                    onAddAccount = { viewModel.addAccount(onOpenAccount) },
+                    onAddAccount = { viewModel.addAccount() },
                     onHome = {
                         closeDrawer()
                         viewModel.activeAccount()?.let { onOpenAccount(it) }
@@ -165,7 +171,7 @@ fun MainScreen(
                         accounts = accounts,
                         activeId = activeId,
                         onOpenAccount = onOpenAccount,
-                        onAddAccount = { viewModel.addAccount(onOpenAccount) },
+                        onAddAccount = { viewModel.addAccount() },
                         isAdding = viewModel.isAddingAccount,
                         menuFor = menuFor,
                         onMenuForChange = { menuFor = it },
@@ -178,7 +184,7 @@ fun MainScreen(
                         accounts = accounts,
                         activeId = activeId,
                         onOpenAccount = onOpenAccount,
-                        onAddAccount = { viewModel.addAccount(onOpenAccount) },
+                        onAddAccount = { viewModel.addAccount() },
                         isAdding = viewModel.isAddingAccount,
                         menuFor = menuFor,
                         onMenuForChange = { menuFor = it },
@@ -372,82 +378,130 @@ private fun AccountsContent(
     onRenameRequest: (Account) -> Unit,
     onRemoveRequest: (Account) -> Unit
 ) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    // Layar lebar (tablet, >= 600dp): daftar akun tampil sebagai grid yang
+    // mengisi lebar; layar sempit tetap daftar vertikal satu kolom.
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val wide = maxWidth >= 600.dp
+        if (wide) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 300.dp),
+                contentPadding = PaddingValues(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text(stringResource(R.string.accounts_title), style = MaterialTheme.typography.titleLarge)
+                }
+                items(accounts, key = { it.id }) { account ->
+                    AccountCard(
+                        account, activeId, onOpenAccount,
+                        menuFor, onMenuForChange, onRenameRequest, onRemoveRequest
+                    )
+                }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    AddAccountButton(onAddAccount, isAdding)
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    Text(stringResource(R.string.accounts_title), style = MaterialTheme.typography.titleLarge)
+                }
+                items(accounts, key = { it.id }) { account ->
+                    AccountCard(
+                        account, activeId, onOpenAccount,
+                        menuFor, onMenuForChange, onRenameRequest, onRemoveRequest
+                    )
+                }
+                item {
+                    AddAccountButton(onAddAccount, isAdding)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountCard(
+    account: Account,
+    activeId: String?,
+    onOpenAccount: (Account) -> Unit,
+    menuFor: String?,
+    onMenuForChange: (String?) -> Unit,
+    onRenameRequest: (Account) -> Unit,
+    onRemoveRequest: (Account) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = { onOpenAccount(account) }
     ) {
-        item {
-            Text(stringResource(R.string.accounts_title), style = MaterialTheme.typography.titleLarge)
-        }
-        items(accounts, key = { it.id }) { account ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { onOpenAccount(account) }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(if (account.id == activeId) ActiveGreen else SleepingGray)
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(account.name, modifier = Modifier.weight(1f))
+            Text(
+                if (account.id == activeId) stringResource(R.string.status_active)
+                else stringResource(R.string.status_sleeping),
+                style = MaterialTheme.typography.labelSmall
+            )
+            Box {
+                IconButton(onClick = { onMenuForChange(account.id) }) {
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.account_options))
+                }
+                DropdownMenu(
+                    expanded = menuFor == account.id,
+                    onDismissRequest = { onMenuForChange(null) }
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(if (account.id == activeId) ActiveGreen else SleepingGray)
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.open)) },
+                        onClick = { onMenuForChange(null); onOpenAccount(account) }
                     )
-                    Spacer(Modifier.width(12.dp))
-                    Text(account.name, modifier = Modifier.weight(1f))
-                    Text(
-                        if (account.id == activeId) stringResource(R.string.status_active)
-                        else stringResource(R.string.status_sleeping),
-                        style = MaterialTheme.typography.labelSmall
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.rename)) },
+                        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                        onClick = { onMenuForChange(null); onRenameRequest(account) }
                     )
-                    Box {
-                        IconButton(onClick = { onMenuForChange(account.id) }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.account_options))
-                        }
-                        DropdownMenu(
-                            expanded = menuFor == account.id,
-                            onDismissRequest = { onMenuForChange(null) }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.open)) },
-                                onClick = { onMenuForChange(null); onOpenAccount(account) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.rename)) },
-                                leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                                onClick = { onMenuForChange(null); onRenameRequest(account) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.remove)) },
-                                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
-                                onClick = { onMenuForChange(null); onRemoveRequest(account) }
-                            )
-                        }
-                    }
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.remove)) },
+                        leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                        onClick = { onMenuForChange(null); onRemoveRequest(account) }
+                    )
                 }
             }
         }
-        item {
-            OutlinedButton(
-                onClick = onAddAccount,
-                enabled = !isAdding,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (isAdding) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.adding_account))
-                } else {
-                    Icon(Icons.Default.Add, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.add_account))
-                }
-            }
+    }
+}
+
+@Composable
+private fun AddAccountButton(onAddAccount: () -> Unit, isAdding: Boolean) {
+    OutlinedButton(
+        onClick = onAddAccount,
+        enabled = !isAdding,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        if (isAdding) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.adding_account))
+        } else {
+            Icon(Icons.Default.Add, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.add_account))
         }
     }
 }

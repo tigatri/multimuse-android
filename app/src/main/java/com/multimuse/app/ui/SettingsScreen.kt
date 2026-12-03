@@ -1,6 +1,5 @@
 package com.multimuse.app.ui
 
-import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -51,7 +50,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -89,7 +87,11 @@ private fun timezoneLabel(zone: String): String = when (zone) {
  * langsung diterapkan (bahasa memicu recreate Activity).
  */
 @Composable
-fun SettingsScreen(viewModel: MainViewModel, showTitle: Boolean = true) {
+fun SettingsScreen(
+    viewModel: MainViewModel,
+    showTitle: Boolean = true,
+    onRecreate: () -> Unit = {}
+) {
     val settings by viewModel.settings.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf(
@@ -117,7 +119,7 @@ fun SettingsScreen(viewModel: MainViewModel, showTitle: Boolean = true) {
             }
         }
         when (selectedTab) {
-            0 -> GeneralTab(viewModel, settings)
+            0 -> GeneralTab(viewModel, settings, onRecreate)
             1 -> BrowserTab(viewModel, settings)
             2 -> DataTab(viewModel)
         }
@@ -154,8 +156,11 @@ fun SettingsScreen(viewModel: MainViewModel, showTitle: Boolean = true) {
 /* ------------------------------- Tab Umum ------------------------------- */
 
 @Composable
-private fun GeneralTab(viewModel: MainViewModel, settings: AppSettings) {
-    val context = LocalContext.current
+private fun GeneralTab(
+    viewModel: MainViewModel,
+    settings: AppSettings,
+    onRecreate: () -> Unit
+) {
     var defaultName by remember(settings) { mutableStateOf(settings.defaultAccountName) }
 
     Column(
@@ -202,61 +207,15 @@ private fun GeneralTab(viewModel: MainViewModel, settings: AppSettings) {
             label = stringResource(R.string.lang_indonesian),
             selected = settings.language == "id",
             onClick = {
-                viewModel.updateLanguage("id") { (context as? Activity)?.recreate() }
+                viewModel.updateLanguage("id") { onRecreate() }
             }
         )
         RadioRow(
             label = stringResource(R.string.lang_english),
             selected = settings.language == "en",
             onClick = {
-                viewModel.updateLanguage("en") { (context as? Activity)?.recreate() }
+                viewModel.updateLanguage("en") { onRecreate() }
             }
-        )
-
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.general_timezone), style = MaterialTheme.typography.titleMedium)
-        var tzExpanded by remember { mutableStateOf(false) }
-        var tick by remember { mutableIntStateOf(0) }
-        LaunchedEffect(Unit) {
-            while (true) {
-                delay(1000)
-                tick++
-            }
-        }
-        val nowText = remember(settings.timezone, settings.language, tick) {
-            runCatching {
-                val locale = if (settings.language == "en") Locale.ENGLISH else Locale("id")
-                ZonedDateTime.now(ZoneId.of(settings.timezone))
-                    .format(DateTimeFormatter.ofPattern("HH:mm:ss · EEEE, d MMMM yyyy", locale))
-            }.getOrDefault("")
-        }
-        Box {
-            OutlinedButton(
-                onClick = { tzExpanded = true },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(timezoneLabel(settings.timezone), modifier = Modifier.weight(1f))
-                Text("▾")
-            }
-            DropdownMenu(
-                expanded = tzExpanded,
-                onDismissRequest = { tzExpanded = false }
-            ) {
-                AppSettings.TIMEZONE_OPTIONS.forEach { zone ->
-                    DropdownMenuItem(
-                        text = { Text(timezoneLabel(zone)) },
-                        onClick = {
-                            viewModel.updateSettings { it.copy(timezone = zone) }
-                            tzExpanded = false
-                        }
-                    )
-                }
-            }
-        }
-        Text(
-            stringResource(R.string.timezone_now, nowText),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(Modifier.height(8.dp))
@@ -395,6 +354,52 @@ private fun BrowserTab(viewModel: MainViewModel, settings: AppSettings) {
         }
         Text(
             stringResource(R.string.proxy_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.general_timezone), style = MaterialTheme.typography.titleMedium)
+        var tzExpanded by remember { mutableStateOf(false) }
+        var tick by remember { mutableIntStateOf(0) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                delay(1000)
+                tick++
+            }
+        }
+        val nowText = remember(settings.timezone, settings.language, tick) {
+            runCatching {
+                val locale = if (settings.language == "en") Locale.ENGLISH else Locale("id")
+                ZonedDateTime.now(ZoneId.of(settings.timezone))
+                    .format(DateTimeFormatter.ofPattern("HH:mm:ss · EEEE, d MMMM yyyy", locale))
+            }.getOrDefault("")
+        }
+        Box {
+            OutlinedButton(
+                onClick = { tzExpanded = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(timezoneLabel(settings.timezone), modifier = Modifier.weight(1f))
+                Text("▾")
+            }
+            DropdownMenu(
+                expanded = tzExpanded,
+                onDismissRequest = { tzExpanded = false }
+            ) {
+                AppSettings.TIMEZONE_OPTIONS.forEach { zone ->
+                    DropdownMenuItem(
+                        text = { Text(timezoneLabel(zone)) },
+                        onClick = {
+                            viewModel.updateSettings { it.copy(timezone = zone) }
+                            tzExpanded = false
+                        }
+                    )
+                }
+            }
+        }
+        Text(
+            stringResource(R.string.timezone_now, nowText),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

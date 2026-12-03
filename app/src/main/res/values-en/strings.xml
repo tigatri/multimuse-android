@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MultiMuse</string>
+    <string name="action_home">Home</string>
+    <string name="action_reload">Reload</string>
+    <string name="action_close">Close</string>
+
+    <!-- Main screen -->
+    <string name="accounts_title">Muse Accounts</string>
+    <string name="accounts_note">Tap an account to log in to muse.ai in its own WebView. Each account keeps separate cookies, cache, and localStorage.</string>
+    <string name="active_account_info">Active account • process :webview_%1$d</string>
+    <string name="open_in_webview">Open %1$s in WebView</string>
+    <string name="status_active">Active</string>
+    <string name="status_sleeping">Sleeping</string>
+    <string name="add_account">Add Account</string>
+    <string name="adding_account">Adding account…</string>
+    <string name="muse_home">Muse Home</string>
+    <string name="reload_page">Reload Page</string>
+    <string name="settings">Settings</string>
+    <string name="check_ip">Check My IP</string>
+    <string name="drawer_workspace">WORKSPACE</string>
+    <string name="drawer_quick_actions">QUICK ACTIONS</string>
+    <string name="menu">Menu</string>
+    <string name="account_options">Account options</string>
+    <string name="open">Open</string>
+    <string name="rename">Rename</string>
+    <string name="remove">Remove</string>
+    <string name="rename_account">Rename account</string>
+    <string name="account_name">Account name</string>
+    <string name="delete_account_title">Delete account %1$s?</string>
+    <string name="delete_account_text">This account\'s login session, cookies, and cache will be deleted.</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Messages (snackbar) -->
+    <string name="msg_account_added">Account %1$s added</string>
+    <string name="msg_account_add_failed">Failed to add account</string>
+    <string name="msg_account_renamed">Account renamed to \"%1$s\"</string>
+    <string name="msg_account_removed">Account deleted</string>
+    <string name="msg_account_remove_min">At least one account must remain</string>
+    <string name="msg_settings_saved">Settings saved</string>
+    <string name="msg_backup_failed">Failed to create backup</string>
+    <string name="msg_backup_saved">Backup saved</string>
+    <string name="msg_backup_save_failed">Failed to save backup</string>
+    <string name="msg_backup_invalid">Invalid backup file</string>
+    <string name="msg_import_done">Import complete — %1$d accounts restored</string>
+    <string name="msg_ip_failed">Failed to check IP: %1$s</string>
+    <string name="msg_cookies_cleared">Cookies &amp; cache for %1$s cleared</string>
+    <string name="msg_reset_done">Data reset — back to a single Muse account</string>
+    <string name="msg_mode_changed">Mode for %1$s: %2$s</string>
+
+    <!-- Settings: tabs -->
+    <string name="tab_general">General</string>
+    <string name="tab_browser">Browser</string>
+    <string name="tab_data">Data Control</string>
+
+    <!-- Settings: General tab -->
+    <string name="general_default_name">Default account name</string>
+    <string name="general_default_name_hint">New account name, e.g. Muse</string>
+    <string name="general_default_name_note">New accounts will be named \"%1$s\", \"%1$s 2\", and so on. Existing accounts are not renamed.</string>
+    <string name="general_language">Language</string>
+    <string name="lang_indonesian">Bahasa Indonesia</string>
+    <string name="lang_english">English</string>
+    <string name="general_appearance">Appearance</string>
+    <string name="appearance_color">Theme color</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_green">Green</string>
+    <string name="color_orange">Orange</string>
+    <string name="appearance_mode">Display mode</string>
+    <string name="mode_light">Light</string>
+    <string name="mode_dark">Dark</string>
+    <string name="mode_system">System</string>
+
+    <!-- Settings: Browser tab -->
+    <string name="browser_proxy">Proxy</string>
+    <string name="proxy_enable">Enable proxy</string>
+    <string name="proxy_host_hint">Proxy host, e.g. 127.0.0.1</string>
+    <string name="proxy_port_hint">Port, e.g. 8080</string>
+    <string name="proxy_note">The proxy is used for the in-app IP check. Limitation: Android WebView has no public API to set a per-app proxy — WebView traffic follows the device system proxy (Wi-Fi settings). See the README for details.</string>
+    <string name="browser_mode">Browsing mode</string>
+    <string name="browser_mode_for">Mode for account %1$s</string>
+    <string name="browser_mode_normal">Normal</string>
+    <string name="browser_mode_private">Private</string>
+    <string name="browser_mode_note_private">Private mode: the WebView keeps no cache and cookies are cleared when the account is closed. Normal mode: the login session is kept as usual.</string>
+    <string name="browser_clear_cookies">Clear Cookies</string>
+    <string name="clear_cookies_title">Clear cookies for %1$s?</string>
+    <string name="clear_cookies_text">This account\'s WebView cookies and cache will be deleted. You will need to log in again.</string>
+
+    <!-- Settings: Data Control tab -->
+    <string name="data_backup">Back Up Data (JSON)</string>
+    <string name="data_import">Import Data (JSON)</string>
+    <string name="data_reset">Reset App</string>
+    <string name="data_note">A backup contains the account list + settings (no credentials and no cookies). Import replaces all data after confirmation.</string>
+    <string name="reset_title">Reset the app?</string>
+    <string name="reset_text">All accounts and settings will be deleted, back to a single \"Muse\" account with default settings.</string>
+    <string name="reset_button">Reset</string>
+    <string name="import_title">Import backup?</string>
+    <string name="import_text">This backup contains %1$d accounts (%2$s). All current accounts and settings will be replaced.</string>
+    <string name="import_replace">Import &amp; Replace</string>
+    <string name="processing">Working…</string>
+    <string name="saving">Saving…</string>
+
+    <!-- IP check -->
+    <string name="ip_title">Check My IP</string>
+    <string name="ip_note">Compares the direct-connection IP with the IP through the proxy set in Settings. Data source: ipwho.is.</string>
+    <string name="ip_check_button">Check my IP</string>
+    <string name="ip_checking">Checking…</string>
+    <string name="ip_fetching">Fetching IP…</string>
+    <string name="ip_direct">Direct Connection</string>
+    <string name="ip_via_proxy">Via Proxy</string>
+    <string name="ip_no_data">No data</string>
+    <string name="ip_row_ip">IP</string>
+    <string name="ip_row_country">Country</string>
+    <string name="ip_row_city">City</string>
+    <string name="ip_row_region">Region</string>
+    <string name="ip_row_isp">ISP</string>
+    <string name="ip_row_latency">Latency</string>
+
+    <!-- WebView -->
+    <string name="account_not_found">Account not found</string>
+    <string name="webview_busy">The WebView process is still in use by another account, try again.</string>
+</resources>

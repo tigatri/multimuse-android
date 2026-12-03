@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Layout Activity WebView per akun: bar atas (nama akun, Home, Reload,
-  Tutup) + WebView yang mengisi sisa layar.
+  Layout Activity WebView per akun: bar browser ala screenshot MultiMuse
+  (menu, mundur, maju, reload, gembok, nama akun, pill tab "Nama · muse.ai")
+  + WebView yang mengisi sisa layar.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -14,11 +15,63 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingStart="12dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="8dp"
+        android:paddingStart="4dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="6dp"
         android:background="@color/lavender_surface">
+
+        <Button
+            android:id="@+id/web_btn_menu"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="☰"
+            android:textSize="18sp"
+            android:contentDescription="@string/menu"
+            android:minWidth="0dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp" />
+
+        <Button
+            android:id="@+id/web_btn_back"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="‹"
+            android:textSize="20sp"
+            android:contentDescription="@string/action_back"
+            android:minWidth="0dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp" />
+
+        <Button
+            android:id="@+id/web_btn_forward"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="›"
+            android:textSize="20sp"
+            android:contentDescription="@string/action_forward"
+            android:minWidth="0dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp" />
+
+        <Button
+            android:id="@+id/web_btn_reload"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="↻"
+            android:textSize="18sp"
+            android:contentDescription="@string/action_reload"
+            android:minWidth="0dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔒"
+            android:textSize="14sp"
+            android:paddingStart="4dp"
+            android:paddingEnd="2dp" />
 
         <TextView
             android:id="@+id/web_account_title"
@@ -26,38 +79,25 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/app_name"
-            android:textSize="16sp"
+            android:textSize="15sp"
             android:textStyle="bold"
             android:textColor="@color/ink"
             android:ellipsize="end"
             android:maxLines="1" />
 
-        <Button
-            android:id="@+id/web_btn_home"
+        <TextView
+            android:id="@+id/web_tab_pill"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/action_home"
-            android:minWidth="0dp"
+            android:background="@drawable/pill_background"
             android:paddingStart="10dp"
-            android:paddingEnd="10dp" />
-
-        <Button
-            android:id="@+id/web_btn_reload"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/action_reload"
-            android:minWidth="0dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp" />
-
-        <Button
-            android:id="@+id/web_btn_close"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/action_close"
-            android:minWidth="0dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp" />
+            android:paddingTop="4dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="4dp"
+            android:textSize="12sp"
+            android:textColor="@color/ink"
+            android:ellipsize="end"
+            android:maxLines="1" />
 
     </LinearLayout>
 

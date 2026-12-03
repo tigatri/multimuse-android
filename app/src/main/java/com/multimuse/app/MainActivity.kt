@@ -1,6 +1,7 @@
 package com.multimuse.app.ui
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,39 +22,72 @@ import com.multimuse.app.web.AccountWebActivity
  * WebView login TIDAK tinggal di sini — tiap akun dibuka lewat
  * AccountWebActivity di proses :webview_N-nya sendiri.
  *
+ * Halaman utama aplikasi = WebView akun Muse URUTAN PERTAMA: begitu
+ * aplikasi dibuka, langsung masuk ke WebView akun pertama (bukan daftar
+ * akun). Kembali dari WebView (tombol menu) mendarat di daftar akun.
+ *
  * Tema (warna + mode Terang/Gelap) dibaca dari pengaturan tersimpan dan
  * diterapkan di sini lewat MultiMuseTheme; bahasa diterapkan lewat
  * attachBaseContext (LocaleHelper) sebelum layout pertama dibuat.
+ *
+ * Extra [EXTRA_OPEN_SCREEN] ("settings" / "ip_check") dipakai halaman
+ * WebView untuk meminta MainActivity menampilkan Pengaturan (overlay) atau
+ * Cek IP alih-alih langsung membuka WebView lagi.
  */
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
 
+    /** Dipanggil saat MainActivity sudah berjalan dan menerima Intent baru. */
+    private var onOpenScreen: ((String?) -> Unit)? = null
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.wrapContext(newBase))
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        onOpenScreen?.invoke(intent.getStringExtra(EXTRA_OPEN_SCREEN))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val initialScreen = intent.getStringExtra(EXTRA_OPEN_SCREEN)
         setContent {
             val settings by viewModel.settings.collectAsState()
             val accounts by viewModel.accounts.collectAsState()
-            val activeId by viewModel.activeAccountId.collectAsState()
-            var autoOpened by remember { mutableStateOf(false) }
-            // Seperti aplikasi desktop di screenshot: begitu dibuka, langsung
-            // tampil halaman muse.ai akun aktif — bukan daftar akun.
-            // Hanya sekali per peluncuran MainActivity; kembali dari WebView
-            // (tombol menu) mendarat di daftar akun dan tidak membuka ulang.
-            LaunchedEffect(accounts, activeId) {
+            // Bila dibuka dengan extra open_screen, jangan auto-buka WebView —
+            // tampilkan layar yang diminta (mis. overlay Pengaturan).
+            var autoOpened by remember { mutableStateOf(initialScreen != null) }
+
+            onOpenScreen = { name ->
+                if (name != null) {
+                    autoOpened = true
+                    when (name) {
+                        "settings" -> viewModel.showScreen(Screen.SETTINGS)
+                        "ip_check" -> viewModel.showScreen(Screen.IP_CHECK)
+                    }
+                }
+            }
+            LaunchedEffect(initialScreen) {
+                when (initialScreen) {
+                    "settings" -> viewModel.showScreen(Screen.SETTINGS)
+                    "ip_check" -> viewModel.showScreen(Screen.IP_CHECK)
+                }
+            }
+            // Halaman utama: WebView akun URUTAN PERTAMA.
+            LaunchedEffect(accounts) {
                 if (!autoOpened && accounts.isNotEmpty()) {
                     autoOpened = true
-                    val active = accounts.firstOrNull { it.id == activeId } ?: accounts.first()
+                    val first = accounts.first()
+                    viewModel.setActiveAccount(first.id)
                     this@MainActivity.startActivity(
                         AccountWebActivity.createIntent(
                             this@MainActivity,
-                            active.id,
-                            active.name,
-                            active.slot
+                            first.id,
+                            first.name,
+                            first.slot
                         )
                     )
                 }
@@ -77,5 +111,10 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    companion object {
+        /** Extra Intent: layar yang dibuka MainActivity ("settings"/"ip_check"). */
+        const val EXTRA_OPEN_SCREEN = "open_screen"
     }
 }

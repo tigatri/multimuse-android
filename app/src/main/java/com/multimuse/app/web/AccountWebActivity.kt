@@ -84,13 +84,20 @@ class AccountWebActivity : ComponentActivity() {
         setContentView(R.layout.activity_web)
 
         findViewById<TextView>(R.id.web_account_title).text = accountName
-        findViewById<Button>(R.id.web_btn_home).setOnClickListener {
-            webView.loadUrl(WebViewHelper.MUSE_HOME_URL)
+        findViewById<TextView>(R.id.web_tab_pill).text = "$accountName · muse.ai"
+        findViewById<Button>(R.id.web_btn_menu).setOnClickListener {
+            // Kembali ke daftar akun / sidebar (MainActivity).
+            finish()
+        }
+        findViewById<Button>(R.id.web_btn_back).setOnClickListener {
+            if (::webView.isInitialized && webView.canGoBack()) webView.goBack()
+        }
+        findViewById<Button>(R.id.web_btn_forward).setOnClickListener {
+            if (::webView.isInitialized && webView.canGoForward()) webView.goForward()
         }
         findViewById<Button>(R.id.web_btn_reload).setOnClickListener {
             webView.reload()
         }
-        findViewById<Button>(R.id.web_btn_close).setOnClickListener { finish() }
 
         webView = findViewById(R.id.webview)
         WebViewHelper.configure(webView, privateMode = privateMode)
@@ -100,6 +107,14 @@ class AccountWebActivity : ComponentActivity() {
                 view: WebView?,
                 request: android.webkit.WebResourceRequest?
             ): Boolean = false
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                findViewById<Button>(R.id.web_btn_back).isEnabled =
+                    view?.canGoBack() == true
+                findViewById<Button>(R.id.web_btn_forward).isEnabled =
+                    view?.canGoForward() == true
+            }
         }
         webView.webChromeClient = WebChromeClient()
         webView.loadUrl(WebViewHelper.MUSE_HOME_URL)

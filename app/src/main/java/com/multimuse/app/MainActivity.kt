@@ -5,8 +5,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.multimuse.app.data.LocaleHelper
 import com.multimuse.app.ui.theme.MultiMuseTheme
 import com.multimuse.app.ui.theme.resolveDarkTheme
@@ -33,6 +37,27 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val settings by viewModel.settings.collectAsState()
+            val accounts by viewModel.accounts.collectAsState()
+            val activeId by viewModel.activeAccountId.collectAsState()
+            var autoOpened by remember { mutableStateOf(false) }
+            // Seperti aplikasi desktop di screenshot: begitu dibuka, langsung
+            // tampil halaman muse.ai akun aktif — bukan daftar akun.
+            // Hanya sekali per peluncuran MainActivity; kembali dari WebView
+            // (tombol menu) mendarat di daftar akun dan tidak membuka ulang.
+            LaunchedEffect(accounts, activeId) {
+                if (!autoOpened && accounts.isNotEmpty()) {
+                    autoOpened = true
+                    val active = accounts.firstOrNull { it.id == activeId } ?: accounts.first()
+                    this@MainActivity.startActivity(
+                        AccountWebActivity.createIntent(
+                            this@MainActivity,
+                            active.id,
+                            active.name,
+                            active.slot
+                        )
+                    )
+                }
+            }
             MultiMuseTheme(
                 themeColor = settings.themeColor,
                 darkTheme = resolveDarkTheme(settings.themeMode)

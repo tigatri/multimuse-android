@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lavender_background">#F3F0FA</color>
+    <color name="lavender_surface">#E9E4F8</color>
+    <color name="lavender_border">#D9D2F0</color>
+    <color name="muse_blue">#2563EB</color>
+    <color name="ink">#1A1A2E</color>
+</resources>

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MultiMuse</string>
+    <string name="action_home">Home</string>
+    <string name="action_reload">Reload</string>
+    <string name="action_close">Tutup</string>
+
+    <!-- Layar utama -->
+    <string name="accounts_title">Akun Muse</string>
+    <string name="accounts_note">Ketuk akun untuk login muse.ai di WebView-nya sendiri. Cookie, cache, dan localStorage tiap akun terpisah.</string>
+    <string name="active_account_info">Akun aktif • proses :webview_%1$d</string>
+    <string name="open_in_webview">Buka %1$s di WebView</string>
+    <string name="status_active">Active</string>
+    <string name="status_sleeping">Sleeping</string>
+    <string name="add_account">Add Account</string>
+    <string name="adding_account">Adding account…</string>
+    <string name="muse_home">Muse Home</string>
+    <string name="reload_page">Reload Page</string>
+    <string name="settings">Pengaturan</string>
+    <string name="check_ip">Cek IP Saya</string>
+    <string name="drawer_workspace">WORKSPACE</string>
+    <string name="drawer_quick_actions">QUICK ACTIONS</string>
+    <string name="menu">Menu</string>
+    <string name="account_options">Opsi akun</string>
+    <string name="open">Open</string>
+    <string name="rename">Rename</string>
+    <string name="remove">Remove</string>
+    <string name="rename_account">Rename akun</string>
+    <string name="account_name">Nama akun</string>
+    <string name="delete_account_title">Hapus akun %1$s?</string>
+    <string name="delete_account_text">Sesi login, cookie, dan cache akun ini akan dihapus.</string>
+    <string name="delete">Hapus</string>
+    <string name="save">Simpan</string>
+    <string name="cancel">Batal</string>
+
+    <!-- Pesan (snackbar) -->
+    <string name="msg_account_added">Akun %1$s ditambahkan</string>
+    <string name="msg_account_add_failed">Gagal menambah akun</string>
+    <string name="msg_account_renamed">Akun diubah menjadi \"%1$s\"</string>
+    <string name="msg_account_removed">Akun dihapus</string>
+    <string name="msg_account_remove_min">Minimal harus ada satu akun</string>
+    <string name="msg_settings_saved">Pengaturan disimpan</string>
+    <string name="msg_backup_failed">Gagal membuat backup</string>
+    <string name="msg_backup_saved">Backup tersimpan</string>
+    <string name="msg_backup_save_failed">Gagal menyimpan backup</string>
+    <string name="msg_backup_invalid">File backup tidak valid</string>
+    <string name="msg_import_done">Import selesai — %1$d akun dipulihkan</string>
+    <string name="msg_ip_failed">Gagal memeriksa IP: %1$s</string>
+    <string name="msg_cookies_cleared">Cookie &amp; cache %1$s dihapus</string>
+    <string name="msg_reset_done">Data di-reset — kembali ke satu akun Muse</string>
+    <string name="msg_mode_changed">Mode %1$s: %2$s</string>
+
+    <!-- Pengaturan: tab -->
+    <string name="tab_general">Umum</string>
+    <string name="tab_browser">Browser</string>
+    <string name="tab_data">Kontrol Data</string>
+
+    <!-- Pengaturan: tab Umum -->
+    <string name="general_default_name">Nama akun default</string>
+    <string name="general_default_name_hint">Nama akun baru, mis. Muse</string>
+    <string name="general_default_name_note">Akun baru akan bernama \"%1$s\", \"%1$s 2\", dan seterusnya. Akun yang sudah ada tidak ikut berubah.</string>
+    <string name="general_language">Bahasa</string>
+    <string name="lang_indonesian">Bahasa Indonesia</string>
+    <string name="lang_english">English</string>
+    <string name="general_appearance">Tampilan</string>
+    <string name="appearance_color">Warna tema</string>
+    <string name="color_blue">Biru</string>
+    <string name="color_purple">Ungu</string>
+    <string name="color_green">Hijau</string>
+    <string name="color_orange">Oranye</string>
+    <string name="appearance_mode">Mode tampilan</string>
+    <string name="mode_light">Terang</string>
+    <string name="mode_dark">Gelap</string>
+    <string name="mode_system">Sistem</string>
+
+    <!-- Pengaturan: tab Browser -->
+    <string name="browser_proxy">Proxy</string>
+    <string name="proxy_enable">Aktifkan proxy</string>
+    <string name="proxy_host_hint">Host proxy, mis. 127.0.0.1</string>
+    <string name="proxy_port_hint">Port, mis. 8080</string>
+    <string name="proxy_note">Proxy dipakai untuk pengecekan IP di aplikasi ini. Batasan: Android WebView tidak punya API publik untuk mengatur proxy per aplikasi — traffic WebView mengikuti proxy sistem perangkat (Pengaturan Wi-Fi). Lihat README untuk penjelasan lengkap.</string>
+    <string name="browser_mode">Mode browsing</string>
+    <string name="browser_mode_for">Mode untuk akun %1$s</string>
+    <string name="browser_mode_normal">Normal</string>
+    <string name="browser_mode_private">Private</string>
+    <string name="browser_mode_note_private">Mode Private: WebView tidak menyimpan cache dan cookie dihapus saat akun ditutup. Mode Normal: sesi login tersimpan seperti biasa.</string>
+    <string name="browser_clear_cookies">Hapus Cookie</string>
+    <string name="clear_cookies_title">Hapus cookie akun %1$s?</string>
+    <string name="clear_cookies_text">Cookie dan cache WebView akun ini akan dihapus. Anda harus login lagi.</string>
+
+    <!-- Pengaturan: tab Kontrol Data -->
+    <string name="data_backup">Backup Data (JSON)</string>
+    <string name="data_import">Import Data (JSON)</string>
+    <string name="data_reset">Atur Ulang Aplikasi</string>
+    <string name="data_note">Backup berisi daftar akun + pengaturan (tanpa kredensial dan tanpa cookie). Import menggantikan semua data setelah konfirmasi.</string>
+    <string name="reset_title">Atur ulang aplikasi?</string>
+    <string name="reset_text">Semua akun dan pengaturan dihapus dan kembali ke satu akun \"Muse\" dengan pengaturan default.</string>
+    <string name="reset_button">Reset</string>
+    <string name="import_title">Import backup?</string>
+    <string name="import_text">Backup ini berisi %1$d akun (%2$s). Semua akun dan pengaturan saat ini akan diganti.</string>
+    <string name="import_replace">Import &amp; Ganti</string>
+    <string name="processing">Memproses…</string>
+    <string name="saving">Saving…</string>
+
+    <!-- Cek IP -->
+    <string name="ip_title">Cek IP Saya</string>
+    <string name="ip_note">Membandingkan IP koneksi langsung dengan IP lewat proxy yang diatur di Pengaturan. Sumber data: ipwho.is.</string>
+    <string name="ip_check_button">Check my IP</string>
+    <string name="ip_checking">Memeriksa…</string>
+    <string name="ip_fetching">Mengambil IP…</string>
+    <string name="ip_direct">Koneksi Langsung</string>
+    <string name="ip_via_proxy">Lewat Proxy</string>
+    <string name="ip_no_data">Tidak ada data</string>
+    <string name="ip_row_ip">IP</string>
+    <string name="ip_row_country">Negara</string>
+    <string name="ip_row_city">Kota</string>
+    <string name="ip_row_region">Wilayah</string>
+    <string name="ip_row_isp">ISP</string>
+    <string name="ip_row_latency">Latensi</string>
+
+    <!-- WebView -->
+    <string name="account_not_found">Akun tidak ditemukan</string>
+    <string name="webview_busy">Proses WebView masih dipakai akun lain, coba lagi.</string>
+</resources>

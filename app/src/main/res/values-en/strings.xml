@@ -3,6 +3,8 @@
     <string name="app_name">MultiMuse</string>
     <string name="action_home">Home</string>
     <string name="action_reload">Reload</string>
+    <string name="action_back">Back</string>
+    <string name="action_forward">Forward</string>
     <string name="action_close">Close</string>
 
     <!-- Main screen -->

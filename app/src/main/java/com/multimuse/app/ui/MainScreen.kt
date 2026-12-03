@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
@@ -46,6 +48,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -64,6 +67,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.multimuse.app.R
 import com.multimuse.app.data.Account
 import com.multimuse.app.ui.theme.ActiveGreen
@@ -177,8 +181,54 @@ fun MainScreen(
                         onAddAccount = { viewModel.addAccount(onOpenAccount) },
                         isAdding = viewModel.isAddingAccount
                     )
-                    Screen.SETTINGS -> SettingsScreen(viewModel = viewModel)
+                    // Pengaturan tampil sebagai OVERLAY (dialog) di atas daftar
+                    // akun, bukan mengganti halaman — kontennya tetap sama.
+                    Screen.SETTINGS -> AccountsContent(
+                        accounts = accounts,
+                        activeId = activeId,
+                        onOpenAccount = onOpenAccount,
+                        onAddAccount = { viewModel.addAccount(onOpenAccount) },
+                        isAdding = viewModel.isAddingAccount
+                    )
                     Screen.IP_CHECK -> IpCheckScreen(viewModel = viewModel)
+                }
+            }
+        }
+    }
+
+    // Pengaturan sebagai overlay dengan tombol tutup (X).
+    if (viewModel.currentScreen == Screen.SETTINGS) {
+        Dialog(onDismissRequest = { viewModel.showScreen(Screen.ACCOUNTS) }) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.92f)
+            ) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, top = 8.dp, end = 8.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.settings),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = { viewModel.showScreen(Screen.ACCOUNTS) }) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = stringResource(R.string.action_close)
+                            )
+                        }
+                    }
+                    Box(modifier = Modifier.weight(1f)) {
+                        SettingsScreen(viewModel = viewModel, showTitle = false)
+                    }
                 }
             }
         }

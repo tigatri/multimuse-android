@@ -9,9 +9,6 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import com.multimuse.app.data.LocaleHelper
 import com.multimuse.app.ui.theme.MultiMuseTheme
 import com.multimuse.app.ui.theme.resolveDarkTheme
@@ -22,9 +19,9 @@ import com.multimuse.app.web.AccountWebActivity
  * WebView login TIDAK tinggal di sini — tiap akun dibuka lewat
  * AccountWebActivity di proses :webview_N-nya sendiri.
  *
- * Halaman utama aplikasi = WebView akun Muse URUTAN PERTAMA: begitu
- * aplikasi dibuka, langsung masuk ke WebView akun pertama (bukan daftar
- * akun). Kembali dari WebView (tombol menu) mendarat di daftar akun.
+ * Halaman utama aplikasi = daftar akun: aplikasi dibuka langsung ke daftar
+ * akun, TIDAK langsung membuka WebView. Pengguna memilih sendiri akun yang
+ * dibuka; begitu pula setelah menambah akun baru.
  *
  * Tema (warna + mode Terang/Gelap) dibaca dari pengaturan tersimpan dan
  * diterapkan di sini lewat MultiMuseTheme; bahasa diterapkan lewat
@@ -56,18 +53,12 @@ class MainActivity : ComponentActivity() {
         val initialScreen = intent.getStringExtra(EXTRA_OPEN_SCREEN)
         setContent {
             val settings by viewModel.settings.collectAsState()
-            val accounts by viewModel.accounts.collectAsState()
-            // Bila dibuka dengan extra open_screen, jangan auto-buka WebView —
-            // tampilkan layar yang diminta (mis. overlay Pengaturan).
-            var autoOpened by remember { mutableStateOf(initialScreen != null) }
-
+            // Bila dibuka dengan extra open_screen, tampilkan layar yang
+            // diminta (mis. overlay Pengaturan).
             onOpenScreen = { name ->
-                if (name != null) {
-                    autoOpened = true
-                    when (name) {
-                        "settings" -> viewModel.showScreen(Screen.SETTINGS)
-                        "ip_check" -> viewModel.showScreen(Screen.IP_CHECK)
-                    }
+                when (name) {
+                    "settings" -> viewModel.showScreen(Screen.SETTINGS)
+                    "ip_check" -> viewModel.showScreen(Screen.IP_CHECK)
                 }
             }
             LaunchedEffect(initialScreen) {
@@ -76,22 +67,8 @@ class MainActivity : ComponentActivity() {
                     "ip_check" -> viewModel.showScreen(Screen.IP_CHECK)
                 }
             }
-            // Halaman utama: WebView akun URUTAN PERTAMA.
-            LaunchedEffect(accounts) {
-                if (!autoOpened && accounts.isNotEmpty()) {
-                    autoOpened = true
-                    val first = accounts.first()
-                    viewModel.setActiveAccount(first.id)
-                    this@MainActivity.startActivity(
-                        AccountWebActivity.createIntent(
-                            this@MainActivity,
-                            first.id,
-                            first.name,
-                            first.slot
-                        )
-                    )
-                }
-            }
+            // Halaman utama TIDAK langsung membuka WebView: pengguna melihat
+            // daftar akun dulu dan memilih sendiri akun yang dibuka.
             MultiMuseTheme(
                 themeColor = settings.themeColor,
                 darkTheme = resolveDarkTheme(settings.themeMode)

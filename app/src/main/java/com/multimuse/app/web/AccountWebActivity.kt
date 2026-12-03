@@ -98,6 +98,17 @@ class AccountWebActivity : ComponentActivity() {
 
         drawerPanel = findViewById(R.id.drawer_panel)
         drawerScrim = findViewById(R.id.drawer_scrim)
+        // Ikon teks di depan label tombol — senada dengan drawer halaman depan.
+        findViewById<Button>(R.id.drawer_btn_add).text =
+            "＋  ${getString(R.string.add_account)}"
+        findViewById<Button>(R.id.drawer_btn_home).text =
+            "⌂  ${getString(R.string.muse_home)}"
+        findViewById<Button>(R.id.drawer_btn_reload).text =
+            "↻  ${getString(R.string.reload_page)}"
+        findViewById<Button>(R.id.drawer_btn_settings).text =
+            "⚙  ${getString(R.string.settings)}"
+        findViewById<Button>(R.id.drawer_btn_ip).text =
+            "🌐  ${getString(R.string.check_ip)}"
         // Drawer mulai tersembunyi di luar layar kiri (tetap ter-layout agar
         // lebarnya diketahui saat pertama dibuka).
         drawerPanel.post { drawerPanel.translationX = -drawerPanel.width.toFloat() }
@@ -137,10 +148,11 @@ class AccountWebActivity : ComponentActivity() {
             }
         }
         findViewById<Button>(R.id.drawer_btn_home).setOnClickListener {
-            setDrawer(false)
-            webView.loadUrl(WebViewHelper.MUSE_HOME_URL)
+            // Kembali ke halaman depan aplikasi (daftar akun).
+            finish()
         }
         findViewById<Button>(R.id.drawer_btn_reload).setOnClickListener {
+            // Refresh halaman yang sedang dibuka.
             setDrawer(false)
             webView.reload()
         }

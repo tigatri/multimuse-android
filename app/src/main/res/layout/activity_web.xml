@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Layout Activity WebView per akun: bar browser ala screenshot MultiMuse
-  (menu, mundur, maju, reload, gembok, nama akun, pill tab "Nama · muse.ai")
-  + WebView yang mengisi sisa layar + menu navigasi (drawer) yang bisa
+  Layout Activity WebView per akun: bar browser (menu, gembok, nama akun,
+  pill tab "Nama · muse.ai") + WebView yang mengisi sisa layar dan bisa
+  di-reload dengan tarik ke bawah + menu navigasi (drawer) yang bisa
   dibuka/ditutup dari tombol menu dan dengan mengetuk area gelap.
   Tema: Material 3 Expressive (terang/gelap mengikuti values-night).
 -->
@@ -38,39 +38,6 @@
                 android:minWidth="0dp"
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp" />
-
-            <Button
-                android:id="@+id/web_btn_back"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="‹"
-                android:textSize="20sp"
-                android:contentDescription="@string/action_back"
-                android:minWidth="0dp"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp" />
-
-            <Button
-                android:id="@+id/web_btn_forward"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="›"
-                android:textSize="20sp"
-                android:contentDescription="@string/action_forward"
-                android:minWidth="0dp"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp" />
-
-            <Button
-                android:id="@+id/web_btn_reload"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="↻"
-                android:textSize="18sp"
-                android:contentDescription="@string/action_reload"
-                android:minWidth="0dp"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -108,11 +75,21 @@
 
         </LinearLayout>
 
-        <WebView
-            android:id="@+id/webview"
+        <!-- Tarik layar ke bawah untuk me-reload halaman (ganti tombol
+             reload): SwipeRefreshLayout hanya memicu saat halaman sudah di
+             posisi paling atas — scroll normal tidak terganggu. -->
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+            android:id="@+id/swipe_refresh"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_weight="1">
+
+            <WebView
+                android:id="@+id/webview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
     </LinearLayout>
 
@@ -196,8 +173,11 @@
             android:textSize="12sp"
             android:textStyle="bold" />
 
+        <!-- Akun: ketuk untuk menampilkan daftar akun di dalam drawer
+             (expand/collapse). Daftar akun + "+ Tambah Akun" diisi dari
+             kode (drawer_accounts_container). -->
         <LinearLayout
-            android:id="@+id/drawer_btn_add"
+            android:id="@+id/drawer_btn_accounts"
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="6dp"
@@ -212,19 +192,37 @@
             <ImageView
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                android:background="@drawable/drawer_chip_green"
+                android:background="@drawable/drawer_chip_purple"
                 android:padding="8dp"
-                android:src="@drawable/ic_add"
-                android:tint="@color/chip_green_icon" />
+                android:src="@drawable/ic_person"
+                android:tint="@color/chip_purple_icon" />
 
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:layout_marginStart="12dp"
-                android:text="@string/add_account"
+                android:text="@string/drawer_accounts"
                 android:textColor="@color/expressive_on_surface"
                 android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/drawer_accounts_chevron"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="▸"
+                android:textColor="@color/expressive_on_surface_variant"
+                android:textSize="16sp" />
         </LinearLayout>
+
+        <!-- Daftar akun (diisi dari kode) + baris "+ Tambah Akun". -->
+        <LinearLayout
+            android:id="@+id/drawer_accounts_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="52dp"
+            android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/drawer_btn_home"
@@ -252,36 +250,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:text="@string/muse_home"
-                android:textColor="@color/expressive_on_surface"
-                android:textSize="16sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/drawer_btn_reload"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="6dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
-
-            <ImageView
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="@drawable/drawer_chip_orange"
-                android:padding="8dp"
-                android:src="@drawable/ic_refresh"
-                android:tint="@color/chip_orange_icon" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:text="@string/reload_page"
                 android:textColor="@color/expressive_on_surface"
                 android:textSize="16sp" />
         </LinearLayout>
@@ -317,7 +285,7 @@
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/drawer_btn_ip"
+            android:id="@+id/drawer_btn_exit"
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="6dp"
@@ -332,16 +300,16 @@
             <ImageView
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                android:background="@drawable/drawer_chip_teal"
+                android:background="@drawable/drawer_chip_red"
                 android:padding="8dp"
-                android:src="@drawable/ic_public"
-                android:tint="@color/chip_teal_icon" />
+                android:src="@drawable/ic_exit"
+                android:tint="@color/chip_red_icon" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
-                android:text="@string/check_ip"
+                android:text="@string/drawer_exit"
                 android:textColor="@color/expressive_on_surface"
                 android:textSize="16sp" />
         </LinearLayout>

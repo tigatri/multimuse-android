@@ -2,6 +2,7 @@ package com.multimuse.app.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,12 +18,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,8 +54,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.multimuse.app.R
 import com.multimuse.app.data.AppSettings
+import com.multimuse.app.ui.theme.GlassBlue
+import com.multimuse.app.ui.theme.GlassBorder
+import com.multimuse.app.ui.theme.GlassSurface
+import com.multimuse.app.ui.theme.Ink
 import com.multimuse.app.ui.theme.ThemeColorChoices
 import com.multimuse.app.ui.theme.themeSeedColor
+import com.multimuse.app.ui.theme.useGlassTheme
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -89,6 +97,10 @@ fun SettingsScreen(
 ) {
     val settings by viewModel.settings.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
+    // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
+    // Dialog Pengaturan sendiri sudah berkaca (Surface di MainScreen /
+    // AccountWebActivity), jadi TabRow dibuat transparan agar kacanya tembus.
+    val glass = useGlassTheme()
     val tabs = listOf(
         stringResource(R.string.tab_general),
         stringResource(R.string.tab_browser),
@@ -104,7 +116,10 @@ fun SettingsScreen(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
             )
         }
-        TabRow(selectedTabIndex = selectedTab) {
+        TabRow(
+            selectedTabIndex = selectedTab,
+            containerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface
+        ) {
             tabs.forEachIndexed { index, title ->
                 Tab(
                     selected = selectedTab == index,
@@ -157,6 +172,8 @@ private fun GeneralTab(
     onRecreate: () -> Unit
 ) {
     var defaultName by remember(settings) { mutableStateOf(settings.defaultAccountName) }
+    // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
+    val glass = useGlassTheme()
 
     Column(
         modifier = Modifier
@@ -171,6 +188,7 @@ private fun GeneralTab(
             onValueChange = { defaultName = it },
             label = { Text(stringResource(R.string.general_default_name_hint)) },
             singleLine = true,
+            shape = if (glass) RoundedCornerShape(12.dp) else RoundedCornerShape(4.dp),
             modifier = Modifier.fillMaxWidth()
         )
         Text(
@@ -185,7 +203,13 @@ private fun GeneralTab(
                 )
             },
             enabled = !viewModel.isSavingSettings,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            shape = if (glass) RoundedCornerShape(16.dp) else ButtonDefaults.shape,
+            colors = if (glass) ButtonDefaults.buttonColors(
+                containerColor = GlassBlue,
+                contentColor = Color.White
+            ) else ButtonDefaults.buttonColors(),
+            border = if (glass) BorderStroke(1.dp, GlassBorder) else null
         ) {
             if (viewModel.isSavingSettings) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -298,10 +322,21 @@ private fun SettingsDropdown(
     onExpandedChange: (Boolean) -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
+    val glass = useGlassTheme()
     Box {
         OutlinedButton(
             onClick = { onExpandedChange(true) },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            shape = if (glass) RoundedCornerShape(12.dp) else ButtonDefaults.outlinedShape,
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = if (glass) GlassSurface else Color.Transparent,
+                contentColor = if (glass) Ink else MaterialTheme.colorScheme.primary
+            ),
+            border = BorderStroke(
+                1.dp,
+                if (glass) GlassBorder else MaterialTheme.colorScheme.outline
+            )
         ) {
             Text(valueLabel, modifier = Modifier.weight(1f))
             Text("▾")
@@ -323,6 +358,8 @@ private fun BrowserTab(viewModel: MainViewModel, settings: AppSettings) {
     var proxyHost by remember(settings) { mutableStateOf(settings.proxyHost) }
     var proxyPort by remember(settings) { mutableStateOf(settings.proxyPort.toString()) }
     var showClearCookiesDialog by remember { mutableStateOf(false) }
+    // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
+    val glass = useGlassTheme()
 
     Column(
         modifier = Modifier
@@ -352,6 +389,7 @@ private fun BrowserTab(viewModel: MainViewModel, settings: AppSettings) {
                 onValueChange = { proxyHost = it },
                 label = { Text(stringResource(R.string.proxy_host_hint)) },
                 singleLine = true,
+                shape = if (glass) RoundedCornerShape(12.dp) else RoundedCornerShape(4.dp),
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
@@ -360,6 +398,7 @@ private fun BrowserTab(viewModel: MainViewModel, settings: AppSettings) {
                 label = { Text(stringResource(R.string.proxy_port_hint)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                shape = if (glass) RoundedCornerShape(12.dp) else RoundedCornerShape(4.dp),
                 modifier = Modifier.fillMaxWidth()
             )
             Button(
@@ -374,7 +413,13 @@ private fun BrowserTab(viewModel: MainViewModel, settings: AppSettings) {
                     )
                 },
                 enabled = !viewModel.isSavingSettings,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = if (glass) RoundedCornerShape(16.dp) else ButtonDefaults.shape,
+                colors = if (glass) ButtonDefaults.buttonColors(
+                    containerColor = GlassBlue,
+                    contentColor = Color.White
+                ) else ButtonDefaults.buttonColors(),
+                border = if (glass) BorderStroke(1.dp, GlassBorder) else null
             ) {
                 if (viewModel.isSavingSettings) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -411,7 +456,16 @@ private fun BrowserTab(viewModel: MainViewModel, settings: AppSettings) {
         Box {
             OutlinedButton(
                 onClick = { tzExpanded = true },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = if (glass) RoundedCornerShape(12.dp) else ButtonDefaults.outlinedShape,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (glass) GlassSurface else Color.Transparent,
+                    contentColor = if (glass) Ink else MaterialTheme.colorScheme.primary
+                ),
+                border = BorderStroke(
+                    1.dp,
+                    if (glass) GlassBorder else MaterialTheme.colorScheme.outline
+                )
             ) {
                 Text(timezoneLabel(settings.timezone), modifier = Modifier.weight(1f))
                 Text("▾")
@@ -480,7 +534,16 @@ private fun BrowserTab(viewModel: MainViewModel, settings: AppSettings) {
             OutlinedButton(
                 onClick = { showClearCookiesDialog = true },
                 enabled = !viewModel.isWorkingData,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = if (glass) RoundedCornerShape(12.dp) else ButtonDefaults.outlinedShape,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (glass) GlassSurface else Color.Transparent,
+                    contentColor = if (glass) Ink else MaterialTheme.colorScheme.primary
+                ),
+                border = BorderStroke(
+                    1.dp,
+                    if (glass) GlassBorder else MaterialTheme.colorScheme.outline
+                )
             ) { Text(stringResource(R.string.browser_clear_cookies)) }
             if (viewModel.isWorkingData) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -518,6 +581,8 @@ private fun BrowserTab(viewModel: MainViewModel, settings: AppSettings) {
 @Composable
 private fun DataTab(viewModel: MainViewModel) {
     var showResetDialog by remember { mutableStateOf(false) }
+    // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
+    val glass = useGlassTheme()
 
     val backupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -550,17 +615,44 @@ private fun DataTab(viewModel: MainViewModel) {
         OutlinedButton(
             onClick = { viewModel.prepareBackup() },
             enabled = !viewModel.isWorkingData,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            shape = if (glass) RoundedCornerShape(12.dp) else ButtonDefaults.outlinedShape,
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = if (glass) GlassSurface else Color.Transparent,
+                contentColor = if (glass) Ink else MaterialTheme.colorScheme.primary
+            ),
+            border = BorderStroke(
+                1.dp,
+                if (glass) GlassBorder else MaterialTheme.colorScheme.outline
+            )
         ) { Text(stringResource(R.string.data_backup)) }
         OutlinedButton(
             onClick = { importLauncher.launch(arrayOf("application/json")) },
             enabled = !viewModel.isWorkingData,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            shape = if (glass) RoundedCornerShape(12.dp) else ButtonDefaults.outlinedShape,
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = if (glass) GlassSurface else Color.Transparent,
+                contentColor = if (glass) Ink else MaterialTheme.colorScheme.primary
+            ),
+            border = BorderStroke(
+                1.dp,
+                if (glass) GlassBorder else MaterialTheme.colorScheme.outline
+            )
         ) { Text(stringResource(R.string.data_import)) }
         OutlinedButton(
             onClick = { showResetDialog = true },
             enabled = !viewModel.isWorkingData,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            shape = if (glass) RoundedCornerShape(12.dp) else ButtonDefaults.outlinedShape,
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = if (glass) GlassSurface else Color.Transparent,
+                contentColor = if (glass) Ink else MaterialTheme.colorScheme.primary
+            ),
+            border = BorderStroke(
+                1.dp,
+                if (glass) GlassBorder else MaterialTheme.colorScheme.outline
+            )
         ) { Text(stringResource(R.string.data_reset)) }
         if (viewModel.isWorkingData) {
             Row(verticalAlignment = Alignment.CenterVertically) {

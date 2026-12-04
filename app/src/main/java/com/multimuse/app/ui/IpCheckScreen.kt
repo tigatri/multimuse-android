@@ -1,5 +1,6 @@
 package com.multimuse.app.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,8 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -21,12 +24,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.multimuse.app.R
 import com.multimuse.app.network.IpInfo
+import com.multimuse.app.ui.theme.GlassBlue
+import com.multimuse.app.ui.theme.GlassBorder
+import com.multimuse.app.ui.theme.GlassSurface
 import com.multimuse.app.ui.theme.LavenderSurface
+import com.multimuse.app.ui.theme.useGlassTheme
 
 /**
  * Layar "Cek IP Saya": menampilkan IP publik + negara/kota/ISP untuk
@@ -63,11 +71,19 @@ fun IpCheckScreen(viewModel: MainViewModel) {
 @Composable
 fun IpCheckSection(viewModel: MainViewModel) {
     val state = viewModel.ipState
+    // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
+    val glass = useGlassTheme()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(
             onClick = { viewModel.checkIp() },
             enabled = state != IpState.Loading,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            shape = if (glass) RoundedCornerShape(16.dp) else ButtonDefaults.shape,
+            colors = if (glass) ButtonDefaults.buttonColors(
+                containerColor = GlassBlue,
+                contentColor = Color.White
+            ) else ButtonDefaults.buttonColors(),
+            border = if (glass) BorderStroke(1.dp, GlassBorder) else null
         ) {
             if (state == IpState.Loading) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -115,9 +131,18 @@ fun IpCheckSection(viewModel: MainViewModel) {
 
 @Composable
 private fun IpInfoCard(title: String, info: IpInfo?, error: String?) {
+    // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
+    val glass = useGlassTheme()
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = LavenderSurface)
+        shape = if (glass) RoundedCornerShape(20.dp) else CardDefaults.shape,
+        colors = CardDefaults.cardColors(
+            containerColor = if (glass) GlassSurface else LavenderSurface
+        ),
+        border = if (glass) BorderStroke(1.dp, GlassBorder) else null,
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (glass) 4.dp else 0.dp
+        )
     ) {
         Column(
             modifier = Modifier.padding(16.dp),

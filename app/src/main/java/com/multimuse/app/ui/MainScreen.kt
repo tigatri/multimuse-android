@@ -3,8 +3,10 @@ package com.multimuse.app.ui
 import android.app.Activity
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +44,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -63,6 +67,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,6 +80,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -83,9 +89,19 @@ import androidx.compose.ui.window.Dialog
 import com.multimuse.app.R
 import com.multimuse.app.data.Account
 import com.multimuse.app.ui.theme.ActiveGreen
+import com.multimuse.app.ui.theme.GlassActivePill
+import com.multimuse.app.ui.theme.GlassActiveText
+import com.multimuse.app.ui.theme.GlassAvatar
+import com.multimuse.app.ui.theme.GlassBlue
+import com.multimuse.app.ui.theme.GlassBorder
+import com.multimuse.app.ui.theme.GlassSleepPill
+import com.multimuse.app.ui.theme.GlassSleepText
+import com.multimuse.app.ui.theme.GlassSurface
 import com.multimuse.app.ui.theme.LavenderSurface
 import com.multimuse.app.ui.theme.MuseBlue
 import com.multimuse.app.ui.theme.SleepingGray
+import com.multimuse.app.ui.theme.glassGradientBrush
+import com.multimuse.app.ui.theme.useGlassTheme
 import kotlinx.coroutines.launch
 
 /**
@@ -100,6 +116,8 @@ fun MainScreen(
 ) {
     val accounts by viewModel.accounts.collectAsState()
     val activeId by viewModel.activeAccountId.collectAsState()
+    // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
+    val glass = useGlassTheme()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -157,10 +175,22 @@ fun MainScreen(
         scope.launch { drawerState.close() }
     }
 
+    // Latar gradien pastel (mode terang) membungkus seluruh layar agar
+    // panel kaca di atasnya terlihat tembus pandang.
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (glass) Modifier.background(glassGradientBrush())
+                else Modifier.background(MaterialTheme.colorScheme.background)
+            )
+    ) {
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            ModalDrawerSheet(drawerContainerColor = LavenderSurface) {
+            ModalDrawerSheet(
+                drawerContainerColor = if (glass) GlassSurface else LavenderSurface
+            ) {
                 DrawerContent(
                     isAdding = viewModel.isAddingAccount,
                     onAddAccount = { viewModel.addAccount() },
@@ -187,9 +217,14 @@ fun MainScreen(
         }
     ) {
         Scaffold(
+            containerColor = Color.Transparent,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = if (glass) Color.Transparent
+                        else MaterialTheme.colorScheme.surface
+                    ),
                     title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold) },
                     navigationIcon = {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
@@ -254,13 +289,15 @@ fun MainScreen(
             }
         }
     }
+    }
 
     // Pengaturan sebagai overlay dengan tombol tutup (X).
     if (viewModel.currentScreen == Screen.SETTINGS) {
         Dialog(onDismissRequest = { viewModel.showScreen(Screen.ACCOUNTS) }) {
             Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
+                shape = if (glass) RoundedCornerShape(24.dp) else RoundedCornerShape(20.dp),
+                color = if (glass) GlassSurface else MaterialTheme.colorScheme.surface,
+                border = if (glass) BorderStroke(1.dp, GlassBorder) else null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .fillMaxHeight(0.92f)
@@ -370,6 +407,8 @@ private fun DrawerContent(
     onSettings: () -> Unit,
     onIpCheck: () -> Unit
 ) {
+    // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
+    val glass = useGlassTheme()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -382,10 +421,19 @@ private fun DrawerContent(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(MuseBlue),
+                        .background(if (glass) GlassSurface else MuseBlue)
+                        .border(
+                            1.dp,
+                            if (glass) GlassBorder else Color.Transparent,
+                            RoundedCornerShape(10.dp)
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("M", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold)
+                    Text(
+                        "M",
+                        color = if (glass) MuseBlue else Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
                 Spacer(Modifier.width(10.dp))
                 Column {
@@ -407,7 +455,16 @@ private fun DrawerContent(
             OutlinedButton(
                 onClick = onAddAccount,
                 enabled = !isAdding,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (glass) GlassSurface else Color.Transparent,
+                    contentColor = if (glass) MuseBlue else MaterialTheme.colorScheme.primary
+                ),
+                border = BorderStroke(
+                    1.dp,
+                    if (glass) GlassBorder else MaterialTheme.colorScheme.outline
+                )
             ) {
                 if (isAdding) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -420,25 +477,73 @@ private fun DrawerContent(
                 }
             }
             Spacer(Modifier.height(6.dp))
-            OutlinedButton(onClick = onHome, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = onHome,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (glass) GlassSurface else Color.Transparent,
+                    contentColor = if (glass) MuseBlue else MaterialTheme.colorScheme.primary
+                ),
+                border = BorderStroke(
+                    1.dp,
+                    if (glass) GlassBorder else MaterialTheme.colorScheme.outline
+                )
+            ) {
                 Icon(Icons.Default.Home, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.muse_home))
             }
             Spacer(Modifier.height(6.dp))
-            OutlinedButton(onClick = onReload, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = onReload,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (glass) GlassSurface else Color.Transparent,
+                    contentColor = if (glass) MuseBlue else MaterialTheme.colorScheme.primary
+                ),
+                border = BorderStroke(
+                    1.dp,
+                    if (glass) GlassBorder else MaterialTheme.colorScheme.outline
+                )
+            ) {
                 Icon(Icons.Default.Refresh, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.reload_page))
             }
             Spacer(Modifier.height(6.dp))
-            OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = onSettings,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (glass) GlassSurface else Color.Transparent,
+                    contentColor = if (glass) MuseBlue else MaterialTheme.colorScheme.primary
+                ),
+                border = BorderStroke(
+                    1.dp,
+                    if (glass) GlassBorder else MaterialTheme.colorScheme.outline
+                )
+            ) {
                 Icon(Icons.Default.Settings, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.settings))
             }
             Spacer(Modifier.height(6.dp))
-            OutlinedButton(onClick = onIpCheck, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = onIpCheck,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (glass) GlassSurface else Color.Transparent,
+                    contentColor = if (glass) MuseBlue else MaterialTheme.colorScheme.primary
+                ),
+                border = BorderStroke(
+                    1.dp,
+                    if (glass) GlassBorder else MaterialTheme.colorScheme.outline
+                )
+            ) {
                 Icon(Icons.Default.Public, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.check_ip))
@@ -579,6 +684,9 @@ private fun AccountCard(
     onToggleSelect: (String) -> Unit,
     onLongPressAccount: (Account) -> Unit
 ) {
+    // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
+    val glass = useGlassTheme()
+    val isActive = account.id == activeId
     Card(
         modifier = Modifier.combinedClickable(
             onClick = {
@@ -587,9 +695,18 @@ private fun AccountCard(
             },
             onLongClick = { onLongPressAccount(account) }
         ),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceVariant
+            containerColor = when {
+                glass && selected -> MuseBlue.copy(alpha = 0.18f)
+                glass -> GlassSurface
+                selected -> MaterialTheme.colorScheme.primaryContainer
+                else -> MaterialTheme.colorScheme.surfaceVariant
+            }
+        ),
+        border = if (glass) BorderStroke(1.dp, GlassBorder) else null,
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (glass) 4.dp else 0.dp
         )
     ) {
         Row(
@@ -604,21 +721,56 @@ private fun AccountCard(
                     onCheckedChange = { onToggleSelect(account.id) }
                 )
                 Spacer(Modifier.width(4.dp))
+            } else if (glass) {
+                // Avatar kaca: lingkaran tembus pandang berisi huruf M putih.
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(GlassAvatar)
+                        .border(1.dp, GlassBorder, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("M", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(12.dp))
             } else {
                 Box(
                     modifier = Modifier
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(if (account.id == activeId) ActiveGreen else SleepingGray)
+                        .background(if (isActive) ActiveGreen else SleepingGray)
                 )
                 Spacer(Modifier.width(12.dp))
             }
-            Text(account.name, modifier = Modifier.weight(1f))
             Text(
-                if (account.id == activeId) stringResource(R.string.status_active)
-                else stringResource(R.string.status_sleeping),
-                style = MaterialTheme.typography.labelSmall
+                account.name,
+                modifier = Modifier.weight(1f),
+                fontWeight = if (glass) FontWeight.Bold else FontWeight.Normal
             )
+            if (glass) {
+                // Lencana status kaca: hijau untuk Aktif, abu-abu untuk Tidur.
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isActive) GlassActivePill else GlassSleepPill)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        if (isActive) stringResource(R.string.status_active)
+                        else stringResource(R.string.status_sleeping),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isActive) GlassActiveText else GlassSleepText,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            } else {
+                Text(
+                    if (isActive) stringResource(R.string.status_active)
+                    else stringResource(R.string.status_sleeping),
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
             Box {
                 IconButton(onClick = { onMenuForChange(account.id) }) {
                     Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.account_options))
@@ -649,19 +801,44 @@ private fun AccountCard(
 
 @Composable
 private fun AddAccountButton(onAddAccount: () -> Unit, isAdding: Boolean) {
-    OutlinedButton(
-        onClick = onAddAccount,
-        enabled = !isAdding,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        if (isAdding) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.adding_account))
-        } else {
-            Icon(Icons.Default.Add, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.add_account))
+    // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
+    val glass = useGlassTheme()
+    if (glass) {
+        // Tombol kaca biru semi-transparan (lihat mockup daftar akun).
+        Button(
+            onClick = onAddAccount,
+            enabled = !isAdding,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = GlassBlue,
+                contentColor = Color.White
+            ),
+            border = BorderStroke(1.dp, GlassBorder)
+        ) {
+            AddAccountButtonContent(isAdding)
         }
+    } else {
+        OutlinedButton(
+            onClick = onAddAccount,
+            enabled = !isAdding,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            AddAccountButtonContent(isAdding)
+        }
+    }
+}
+
+/** Isi tombol + Tambah Akun (dipakai ulang tombol kaca dan tombol lama). */
+@Composable
+private fun RowScope.AddAccountButtonContent(isAdding: Boolean) {
+    if (isAdding) {
+        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.adding_account))
+    } else {
+        Icon(Icons.Default.Add, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.add_account))
     }
 }

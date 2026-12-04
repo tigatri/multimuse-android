@@ -9,7 +9,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/lavender_background">
+    android:background="@drawable/glass_gradient_background">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -25,7 +25,7 @@
             android:paddingTop="6dp"
             android:paddingEnd="8dp"
             android:paddingBottom="6dp"
-            android:background="@color/lavender_surface">
+            android:background="@color/glass_white">
 
             <Button
                 android:id="@+id/web_btn_menu"
@@ -95,7 +95,7 @@
                 android:id="@+id/web_tab_pill"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/pill_background"
+                android:background="@drawable/glass_pill_background"
                 android:paddingStart="10dp"
                 android:paddingTop="4dp"
                 android:paddingEnd="10dp"
@@ -146,7 +146,7 @@
                 android:background="@drawable/drawer_logo_background"
                 android:gravity="center"
                 android:text="M"
-                android:textColor="@android:color/white"
+                android:textColor="@color/muse_blue"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
@@ -202,9 +202,12 @@
             android:layout_marginTop="6dp"
             android:text="@string/add_account"
             android:textColor="@color/muse_blue"
+            app:backgroundTint="@color/glass_white"
             app:cornerRadius="24dp"
             app:icon="@drawable/ic_add"
-            app:iconTint="@color/muse_blue" />
+            app:iconTint="@color/muse_blue"
+            app:strokeColor="@color/glass_border"
+            app:strokeWidth="1dp" />
 
         <Button
             android:id="@+id/drawer_btn_home"
@@ -214,9 +217,12 @@
             android:layout_marginTop="6dp"
             android:text="@string/muse_home"
             android:textColor="@color/muse_blue"
+            app:backgroundTint="@color/glass_white"
             app:cornerRadius="24dp"
             app:icon="@drawable/ic_home"
-            app:iconTint="@color/muse_blue" />
+            app:iconTint="@color/muse_blue"
+            app:strokeColor="@color/glass_border"
+            app:strokeWidth="1dp" />
 
         <Button
             android:id="@+id/drawer_btn_reload"
@@ -226,9 +232,12 @@
             android:layout_marginTop="6dp"
             android:text="@string/reload_page"
             android:textColor="@color/muse_blue"
+            app:backgroundTint="@color/glass_white"
             app:cornerRadius="24dp"
             app:icon="@drawable/ic_refresh"
-            app:iconTint="@color/muse_blue" />
+            app:iconTint="@color/muse_blue"
+            app:strokeColor="@color/glass_border"
+            app:strokeWidth="1dp" />
 
         <Button
             android:id="@+id/drawer_btn_settings"
@@ -238,9 +247,12 @@
             android:layout_marginTop="6dp"
             android:text="@string/settings"
             android:textColor="@color/muse_blue"
+            app:backgroundTint="@color/glass_white"
             app:cornerRadius="24dp"
             app:icon="@drawable/ic_settings"
-            app:iconTint="@color/muse_blue" />
+            app:iconTint="@color/muse_blue"
+            app:strokeColor="@color/glass_border"
+            app:strokeWidth="1dp" />
 
         <Button
             android:id="@+id/drawer_btn_ip"
@@ -250,9 +262,12 @@
             android:layout_marginTop="6dp"
             android:text="@string/check_ip"
             android:textColor="@color/muse_blue"
+            app:backgroundTint="@color/glass_white"
             app:cornerRadius="24dp"
             app:icon="@drawable/ic_public"
-            app:iconTint="@color/muse_blue" />
+            app:iconTint="@color/muse_blue"
+            app:strokeColor="@color/glass_border"
+            app:strokeWidth="1dp" />
 
     </LinearLayout>
 

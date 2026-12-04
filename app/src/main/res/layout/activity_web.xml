@@ -196,63 +196,63 @@
 
         <Button
             android:id="@+id/drawer_btn_add"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:gravity="start|center_vertical"
             android:text="@string/add_account"
-            android:textColor="@color/ink"
+            android:textColor="@color/muse_blue"
+            app:cornerRadius="24dp"
             app:icon="@drawable/ic_add"
-            app:iconTint="@color/ink" />
+            app:iconTint="@color/muse_blue" />
 
         <Button
             android:id="@+id/drawer_btn_home"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:gravity="start|center_vertical"
             android:text="@string/muse_home"
-            android:textColor="@color/ink"
+            android:textColor="@color/muse_blue"
+            app:cornerRadius="24dp"
             app:icon="@drawable/ic_home"
-            app:iconTint="@color/ink" />
+            app:iconTint="@color/muse_blue" />
 
         <Button
             android:id="@+id/drawer_btn_reload"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:gravity="start|center_vertical"
             android:text="@string/reload_page"
-            android:textColor="@color/ink"
+            android:textColor="@color/muse_blue"
+            app:cornerRadius="24dp"
             app:icon="@drawable/ic_refresh"
-            app:iconTint="@color/ink" />
+            app:iconTint="@color/muse_blue" />
 
         <Button
             android:id="@+id/drawer_btn_settings"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:gravity="start|center_vertical"
             android:text="@string/settings"
-            android:textColor="@color/ink"
+            android:textColor="@color/muse_blue"
+            app:cornerRadius="24dp"
             app:icon="@drawable/ic_settings"
-            app:iconTint="@color/ink" />
+            app:iconTint="@color/muse_blue" />
 
         <Button
             android:id="@+id/drawer_btn_ip"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:gravity="start|center_vertical"
             android:text="@string/check_ip"
-            android:textColor="@color/ink"
+            android:textColor="@color/muse_blue"
+            app:cornerRadius="24dp"
             app:icon="@drawable/ic_public"
-            app:iconTint="@color/ink" />
+            app:iconTint="@color/muse_blue" />
 
     </LinearLayout>
 

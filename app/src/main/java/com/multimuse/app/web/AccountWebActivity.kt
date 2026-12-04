@@ -15,6 +15,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,8 +51,11 @@ import com.multimuse.app.data.LocaleHelper
 import com.multimuse.app.ui.MainActivity
 import com.multimuse.app.ui.MainViewModel
 import com.multimuse.app.ui.SettingsScreen
+import com.multimuse.app.ui.theme.GlassBorder
+import com.multimuse.app.ui.theme.GlassSurface
 import com.multimuse.app.ui.theme.MultiMuseTheme
 import com.multimuse.app.ui.theme.resolveDarkTheme
+import com.multimuse.app.ui.theme.useGlassTheme
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
@@ -174,11 +178,16 @@ class AccountWebActivity : ComponentActivity() {
                 themeColor = settings.themeColor,
                 darkTheme = resolveDarkTheme(settings.themeMode)
             ) {
+                // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
+                val glass = useGlassTheme()
                 if (showSettings) {
                     Dialog(onDismissRequest = { hideSettingsOverlay() }) {
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surface,
+                            shape = if (glass) RoundedCornerShape(24.dp)
+                            else RoundedCornerShape(20.dp),
+                            color = if (glass) GlassSurface
+                            else MaterialTheme.colorScheme.surface,
+                            border = if (glass) BorderStroke(1.dp, GlassBorder) else null,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .fillMaxHeight(0.92f)

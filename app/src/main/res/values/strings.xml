@@ -31,6 +31,10 @@
     <string name="account_name">Nama akun</string>
     <string name="delete_account_title">Hapus akun %1$s?</string>
     <string name="delete_account_text">Sesi login, cookie, dan cache akun ini akan dihapus.</string>
+    <string name="delete_accounts_title">Hapus akun terpilih?</string>
+    <string name="delete_accounts_text">%1$d akun akan dihapus. Sesi login, cookie, dan cache akun-akun ini akan dihapus.</string>
+    <string name="selected_count">%1$d dipilih</string>
+    <string name="msg_accounts_removed">%1$d akun dihapus</string>
     <string name="delete">Hapus</string>
     <string name="save">Simpan</string>
     <string name="cancel">Batal</string>

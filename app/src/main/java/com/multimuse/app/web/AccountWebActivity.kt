@@ -19,6 +19,8 @@ import com.multimuse.app.data.Account
 import com.multimuse.app.data.AccountRepository
 import com.multimuse.app.data.LocaleHelper
 import com.multimuse.app.ui.MainActivity
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -50,6 +52,10 @@ class AccountWebActivity : ComponentActivity() {
     private var accountName: String = ""
     private var privateMode: Boolean = false
     private var drawerOpen = false
+    // Geseran jam JavaScript (ms) supaya halaman mengikuti zona waktu
+    // pilihan, bukan zona waktu sistem HP. 0 = sama dengan sistem.
+    private var tzShiftMs: Long = 0
+    private var tzOffsetMin: Int = 0
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.wrapContext(newBase))
@@ -67,6 +73,18 @@ class AccountWebActivity : ComponentActivity() {
         }
 
         repository = AccountRepository(this@AccountWebActivity)
+
+        // Zona waktu pilihan: hitung geseran terhadap zona waktu sistem
+        // HP. Dipakai shim Date di WebView (lihat injectTimezoneShift).
+        runCatching {
+            val zone = ZoneId.of(runBlocking { repository.settings() }.timezone)
+            val now = Instant.now()
+            val targetOffsetMs = zone.rules.getOffset(now).totalSeconds * 1000L
+            val deviceOffsetMs =
+                ZoneId.systemDefault().rules.getOffset(now).totalSeconds * 1000L
+            tzShiftMs = targetOffsetMs - deviceOffsetMs
+            tzOffsetMin = zone.rules.getOffset(now).totalSeconds / 60
+        }
 
         // Mode browsing akun ini (Normal/Private) dari DataStore.
         // runBlocking di sini aman: DataStore read pertama cepat (file kecil),
@@ -172,8 +190,14 @@ class AccountWebActivity : ComponentActivity() {
                 request: android.webkit.WebResourceRequest?
             ): Boolean = false
 
+            override fun onPageCommitVisible(view: WebView?, url: String?) {
+                super.onPageCommitVisible(view, url)
+                injectTimezoneShift(view)
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                injectTimezoneShift(view)
                 findViewById<Button>(R.id.web_btn_back).isEnabled =
                     view?.canGoBack() == true
                 findViewById<Button>(R.id.web_btn_forward).isEnabled =
@@ -227,6 +251,67 @@ class AccountWebActivity : ComponentActivity() {
         startActivity(intent)
         finish()
     }
+
+    /**
+     * Suntikkan shim Date supaya jam JavaScript di halaman mengikuti zona
+     * waktu pilihan di Pengaturan, bukan zona waktu sistem HP.
+     *
+     * Cara kerja: setiap Date yang dibuat halaman digeser sebesar
+     * [tzShiftMs], sehingga getHours()/toString()/toLocaleDateString()
+     * menampilkan waktu lokal zona pilihan; getTimezoneOffset() juga
+     * dilaporkan sesuai zona pilihan. Bila zona pilihan sama dengan
+     * sistem (geseran 0), tidak ada yang disuntikkan.
+     *
+     * Batasan jujur: ini shim di level JavaScript. Bagian halaman yang
+     * memformat tanggal lewat Intl.DateTimeFormat/toLocaleString tetap
+     * memakai zona waktu sistem, dan stempel waktu absolut (getTime/
+     * Date.now) ikut bergeser sebesar selisih zona. Bila shim gagal
+     * (mis. halaman memblokir evaluasi), halaman tetap berjalan normal
+     * dengan zona waktu sistem.
+     */
+    private fun injectTimezoneShift(view: WebView?) {
+        if (tzShiftMs == 0L || view == null) return
+        view.evaluateJavascript(timezoneShiftJs(tzShiftMs, tzOffsetMin), null)
+    }
+
+    private fun timezoneShiftJs(shiftMs: Long, targetOffsetMin: Int): String = """
+        (function(){
+          try {
+            if (window.__multimuseTzShiftMs === $shiftMs) return;
+            window.__multimuseTzShiftMs = $shiftMs;
+            var SHIFT_MS = $shiftMs;
+            var TARGET_OFFSET_MIN = $targetOffsetMin;
+            var OrigDate = window.Date;
+            var origNow = OrigDate.now;
+            var origParse = OrigDate.parse;
+            var origUTC = OrigDate.UTC;
+            function ShiftedDate(){
+              var d;
+              if (arguments.length === 0) {
+                d = new OrigDate(origNow() + SHIFT_MS);
+              } else if (arguments.length === 1) {
+                var a = arguments[0];
+                if (typeof a === 'string') {
+                  var t = origParse(a);
+                  d = new OrigDate(isNaN(t) ? t : t + SHIFT_MS);
+                } else {
+                  d = new OrigDate((typeof a === 'number' && !isNaN(a)) ? a + SHIFT_MS : a);
+                }
+              } else {
+                d = new OrigDate(arguments[0], arguments[1], arguments[2] || 0, arguments[3] || 0, arguments[4] || 0, arguments[5] || 0, arguments[6] || 0);
+                d = new OrigDate(d.getTime() + SHIFT_MS);
+              }
+              return d;
+            }
+            ShiftedDate.prototype = OrigDate.prototype;
+            ShiftedDate.now = function(){ return origNow() + SHIFT_MS; };
+            ShiftedDate.parse = function(s){ var t = origParse(s); return isNaN(t) ? t : t + SHIFT_MS; };
+            ShiftedDate.UTC = origUTC;
+            OrigDate.prototype.getTimezoneOffset = function(){ return -TARGET_OFFSET_MIN; };
+            window.Date = ShiftedDate;
+          } catch (e) { /* shim gagal: halaman tetap pakai zona waktu sistem */ }
+        })();
+    """.trimIndent()
 
     override fun onDestroy() {
         // LANGKAH ISOLASI (3): saat Activity di-finish (pindah/tutup akun),

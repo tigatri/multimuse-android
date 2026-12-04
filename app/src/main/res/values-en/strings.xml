@@ -9,6 +9,7 @@
 
     <!-- Main screen -->
     <string name="accounts_title">Muse Accounts</string>
+    <string name="accounts_count">%1$d accounts added</string>
     <string name="accounts_note">Tap an account to log in to muse.ai in its own WebView. Each account keeps separate cookies, cache, and localStorage.</string>
     <string name="active_account_info">Active account • process :webview_%1$d</string>
     <string name="open_in_webview">Open %1$s in WebView</string>

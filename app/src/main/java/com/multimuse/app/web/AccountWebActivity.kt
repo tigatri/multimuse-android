@@ -14,11 +14,44 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.multimuse.app.R
 import com.multimuse.app.data.Account
 import com.multimuse.app.data.AccountRepository
 import com.multimuse.app.data.LocaleHelper
 import com.multimuse.app.ui.MainActivity
+import com.multimuse.app.ui.MainViewModel
+import com.multimuse.app.ui.SettingsScreen
+import com.multimuse.app.ui.theme.MultiMuseTheme
+import com.multimuse.app.ui.theme.resolveDarkTheme
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
@@ -52,6 +85,10 @@ class AccountWebActivity : ComponentActivity() {
     private var accountName: String = ""
     private var privateMode: Boolean = false
     private var drawerOpen = false
+    // ViewModel Pengaturan untuk overlay di halaman ini (proses WebView).
+    private val settingsViewModel: MainViewModel by viewModels()
+    private var showSettings by mutableStateOf(false)
+    private lateinit var settingsOverlay: ComposeView
     // Geseran jam JavaScript (ms) supaya halaman mengikuti zona waktu
     // pilihan, bukan zona waktu sistem HP. 0 = sama dengan sistem.
     private var tzShiftMs: Long = 0
@@ -116,17 +153,73 @@ class AccountWebActivity : ComponentActivity() {
 
         drawerPanel = findViewById(R.id.drawer_panel)
         drawerScrim = findViewById(R.id.drawer_scrim)
-        // Ikon teks di depan label tombol — senada dengan drawer halaman depan.
-        findViewById<Button>(R.id.drawer_btn_add).text =
-            "＋  ${getString(R.string.add_account)}"
-        findViewById<Button>(R.id.drawer_btn_home).text =
-            "⌂  ${getString(R.string.muse_home)}"
-        findViewById<Button>(R.id.drawer_btn_reload).text =
-            "↻  ${getString(R.string.reload_page)}"
-        findViewById<Button>(R.id.drawer_btn_settings).text =
-            "⚙  ${getString(R.string.settings)}"
-        findViewById<Button>(R.id.drawer_btn_ip).text =
-            "🌐  ${getString(R.string.check_ip)}"
+        settingsOverlay = findViewById(R.id.settings_overlay)
+        settingsOverlay.setContent {
+            val settings by settingsViewModel.settings.collectAsState()
+            // Notifikasi perubahan pengaturan tampil sebagai Toast agar
+            // muncul DI DEPAN overlay, bukan tertutup di belakangnya.
+            val settingsMessage = settingsViewModel.message
+            val overlayContext = LocalContext.current
+            LaunchedEffect(settingsMessage) {
+                if (settingsMessage != null) {
+                    Toast.makeText(
+                        overlayContext,
+                        settingsMessage,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    settingsViewModel.clearMessage()
+                }
+            }
+            MultiMuseTheme(
+                themeColor = settings.themeColor,
+                darkTheme = resolveDarkTheme(settings.themeMode)
+            ) {
+                if (showSettings) {
+                    Dialog(onDismissRequest = { hideSettingsOverlay() }) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(0.92f)
+                        ) {
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(
+                                            start = 16.dp,
+                                            top = 8.dp,
+                                            end = 8.dp
+                                        )
+                                ) {
+                                    Text(
+                                        stringResource(R.string.settings),
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(onClick = { hideSettingsOverlay() }) {
+                                        Icon(
+                                            Icons.Default.Close,
+                                            contentDescription = stringResource(R.string.action_close)
+                                        )
+                                    }
+                                }
+                                Box(modifier = Modifier.weight(1f)) {
+                                    SettingsScreen(
+                                        viewModel = settingsViewModel,
+                                        showTitle = false,
+                                        onRecreate = { recreate() }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         // Drawer mulai tersembunyi di luar layar kiri (tetap ter-layout agar
         // lebarnya diketahui saat pertama dibuka).
         drawerPanel.post { drawerPanel.translationX = -drawerPanel.width.toFloat() }
@@ -175,7 +268,10 @@ class AccountWebActivity : ComponentActivity() {
             webView.reload()
         }
         findViewById<Button>(R.id.drawer_btn_settings).setOnClickListener {
-            openMain("settings")
+            // Pengaturan tampil sebagai OVERLAY di atas WebView — tidak
+            // kembali ke halaman depan aplikasi.
+            setDrawer(false)
+            showSettingsOverlay()
         }
         findViewById<Button>(R.id.drawer_btn_ip).setOnClickListener {
             openMain("ip_check")
@@ -210,6 +306,7 @@ class AccountWebActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
+                    showSettings -> hideSettingsOverlay()
                     drawerOpen -> setDrawer(false)
                     ::webView.isInitialized && webView.canGoBack() -> webView.goBack()
                     else -> {
@@ -222,6 +319,18 @@ class AccountWebActivity : ComponentActivity() {
     }
 
     /** Tampilkan / sembunyikan menu navigasi dengan animasi geser. */
+    /** Tampilkan overlay Pengaturan di atas WebView. */
+    private fun showSettingsOverlay() {
+        showSettings = true
+        settingsOverlay.visibility = View.VISIBLE
+    }
+
+    /** Sembunyikan overlay Pengaturan dan kembalikan halaman WebView. */
+    private fun hideSettingsOverlay() {
+        showSettings = false
+        settingsOverlay.visibility = View.GONE
+    }
+
     private fun setDrawer(open: Boolean) {
         drawerOpen = open
         if (open) {

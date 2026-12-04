@@ -21,6 +21,9 @@
     <string name="reload_page">Reload Page</string>
     <string name="settings">Pengaturan</string>
     <string name="check_ip">Cek IP Saya</string>
+    <string name="drawer_accounts">Akun</string>
+    <string name="drawer_add_account">+ Tambah Akun</string>
+    <string name="drawer_exit">Keluar</string>
     <string name="drawer_workspace">WORKSPACE</string>
     <string name="drawer_quick_actions">QUICK ACTIONS</string>
     <string name="menu">Menu</string>

@@ -2,19 +2,26 @@ package com.multimuse.app.web
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Process
+import android.util.TypedValue
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,11 +49,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.multimuse.app.R
 import com.multimuse.app.data.Account
 import com.multimuse.app.data.AccountRepository
 import com.multimuse.app.data.LocaleHelper
-import com.multimuse.app.ui.MainActivity
 import com.multimuse.app.ui.MainViewModel
 import com.multimuse.app.ui.SettingsScreen
 import com.multimuse.app.ui.theme.ExpressiveDialogShape
@@ -54,7 +61,9 @@ import com.multimuse.app.ui.theme.MultiMuseTheme
 import com.multimuse.app.ui.theme.resolveDarkTheme
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlin.system.exitProcess
 
 /**
  * Activity WebView untuk SATU akun.
@@ -66,8 +75,9 @@ import kotlinx.coroutines.runBlocking
  *
  * Menu navigasi (drawer) tampil di atas halaman WebView ini dan bisa
  * dibuka/ditutup dari tombol menu di bar browser, tombol ✕ di drawer,
- * atau dengan mengetuk area gelap di luar drawer. Isinya: daftar akun
- * (pindah akun), Add Account, Muse Home, Reload, Pengaturan, Cek IP.
+ * atau dengan mengetuk area gelap di luar drawer. Isinya: Akun (daftar
+ * akun + Tambah Akun), Muse Home, Pengaturan, Keluar. Halaman di-reload
+ * dengan menarik layar ke bawah (pull-to-refresh).
  *
  * Urutan penting di onCreate():
  *   1. baca accountId dari Intent,
@@ -85,6 +95,12 @@ class AccountWebActivity : ComponentActivity() {
     private var accountName: String = ""
     private var privateMode: Boolean = false
     private var drawerOpen = false
+    // Daftar akun di dalam drawer: expand/collapse lewat baris "Akun".
+    private lateinit var accountsContainer: LinearLayout
+    private lateinit var accountsChevron: TextView
+    private var accountsExpanded = false
+    // Penanda agar destroyWebView() aman dipanggil dua kali.
+    private var webViewDestroyed = false
     // ViewModel Pengaturan untuk overlay di halaman ini (proses WebView).
     private val settingsViewModel: MainViewModel by viewModels()
     private var showSettings by mutableStateOf(false)
@@ -231,41 +247,18 @@ class AccountWebActivity : ComponentActivity() {
         findViewById<Button>(R.id.web_btn_menu).setOnClickListener {
             setDrawer(!drawerOpen)
         }
-        findViewById<Button>(R.id.web_btn_back).setOnClickListener {
-            if (::webView.isInitialized && webView.canGoBack()) webView.goBack()
-        }
-        findViewById<Button>(R.id.web_btn_forward).setOnClickListener {
-            if (::webView.isInitialized && webView.canGoForward()) webView.goForward()
-        }
-        findViewById<Button>(R.id.web_btn_reload).setOnClickListener {
-            webView.reload()
+
+        // Daftar akun di dalam drawer.
+        accountsContainer = findViewById(R.id.drawer_accounts_container)
+        accountsChevron = findViewById(R.id.drawer_accounts_chevron)
+        findViewById<View>(R.id.drawer_btn_accounts).setOnClickListener {
+            toggleAccountsSection()
         }
 
         // Aksi cepat di drawer.
-        findViewById<View>(R.id.drawer_btn_add).setOnClickListener {
-            // Akun baru dibuat lalu kembali ke daftar akun — WebView-nya
-            // TIDAK langsung dibuka; pengguna memilih sendiri dari daftar.
-            val account = runCatching {
-                runBlocking { repository.addAccount() }
-            }.getOrNull()
-            if (account != null) {
-                finish()
-            } else {
-                Toast.makeText(
-                    this,
-                    getString(R.string.msg_account_add_failed),
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
         findViewById<View>(R.id.drawer_btn_home).setOnClickListener {
             // Kembali ke halaman depan aplikasi (daftar akun).
             finish()
-        }
-        findViewById<View>(R.id.drawer_btn_reload).setOnClickListener {
-            // Refresh halaman yang sedang dibuka.
-            setDrawer(false)
-            webView.reload()
         }
         findViewById<View>(R.id.drawer_btn_settings).setOnClickListener {
             // Pengaturan tampil sebagai OVERLAY di atas WebView — tidak
@@ -273,12 +266,27 @@ class AccountWebActivity : ComponentActivity() {
             setDrawer(false)
             showSettingsOverlay()
         }
-        findViewById<View>(R.id.drawer_btn_ip).setOnClickListener {
-            openMain("ip_check")
+        findViewById<View>(R.id.drawer_btn_exit).setOnClickListener {
+            // Keluar dari aplikasi: bersihkan WebView (termasuk cookie
+            // mode Private), tutup semua activity, lalu matikan proses
+            // WebView ini. MainActivity ikut tertutup karena satu task;
+            // proses utama yang tersisa kosong tanpa activity.
+            destroyWebView()
+            finishAffinity()
+            exitProcess(0)
         }
 
         webView = findViewById(R.id.webview)
         WebViewHelper.configure(webView, privateMode = privateMode)
+        // Pull-to-refresh: tarik layar ke bawah me-reload halaman.
+        // SwipeRefreshLayout hanya memicu saat halaman sudah di posisi
+        // paling atas (canScrollVertically), jadi scroll normal halaman
+        // tidak terganggu.
+        val swipeRefresh = findViewById<SwipeRefreshLayout>(R.id.swipe_refresh)
+        swipeRefresh.setColorSchemeResources(R.color.expressive_primary)
+        swipeRefresh.setOnRefreshListener {
+            if (::webView.isInitialized) webView.reload()
+        }
         webView.webViewClient = object : WebViewClient() {
             // Biarkan semua navigasi tetap di dalam WebView ini.
             override fun shouldOverrideUrlLoading(
@@ -294,10 +302,21 @@ class AccountWebActivity : ComponentActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 injectTimezoneShift(view)
-                findViewById<Button>(R.id.web_btn_back).isEnabled =
-                    view?.canGoBack() == true
-                findViewById<Button>(R.id.web_btn_forward).isEnabled =
-                    view?.canGoForward() == true
+                // Halaman selesai dimuat: hentikan indikator refresh.
+                swipeRefresh.isRefreshing = false
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                super.onReceivedError(view, request, error)
+                // Halaman utama gagal dimuat: hentikan indikator refresh
+                // supaya tidak berputar selamanya.
+                if (request?.isForMainFrame == true) {
+                    swipeRefresh.isRefreshing = false
+                }
             }
         }
         webView.webChromeClient = WebChromeClient()
@@ -336,10 +355,168 @@ class AccountWebActivity : ComponentActivity() {
         if (open) {
             drawerScrim.visibility = View.VISIBLE
             drawerPanel.animate().translationX(0f).setDuration(200).start()
+            // Daftar akun bisa berubah selagi drawer tertutup (mis. akun
+            // baru ditambah dari layar utama) — segarkan bila sedang dibuka.
+            if (accountsExpanded) refreshDrawerAccounts()
         } else {
             drawerScrim.visibility = View.GONE
             drawerPanel.animate().translationX(-drawerPanel.width.toFloat())
                 .setDuration(200).start()
+        }
+    }
+
+    /** Expand/collapse daftar akun di dalam drawer. */
+    private fun toggleAccountsSection() {
+        accountsExpanded = !accountsExpanded
+        accountsChevron.text = if (accountsExpanded) "▾" else "▸"
+        accountsContainer.visibility = if (accountsExpanded) View.VISIBLE else View.GONE
+        if (accountsExpanded) refreshDrawerAccounts()
+    }
+
+    // Warna chip avatar akun, digilir per akun (sama urutannya dengan
+    // AvatarColors di tema Expressive Compose).
+    private val avatarChips = listOf(
+        R.drawable.drawer_chip_green to R.color.chip_green_icon,
+        R.drawable.drawer_chip_blue to R.color.chip_blue_icon,
+        R.drawable.drawer_chip_orange to R.color.chip_orange_icon,
+        R.drawable.drawer_chip_purple to R.color.chip_purple_icon,
+        R.drawable.drawer_chip_teal to R.color.chip_teal_icon
+    )
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    /**
+     * Isi daftar akun di dalam drawer dari DataStore — sumber yang sama
+     * dengan MainViewModel (repository.accounts()). Akun yang sedang aktif
+     * ditandai centang + sorotan; ketuk baris akun lain = pindah ke
+     * WebView akun itu lewat [openAccount] (mekanisme switch yang sudah
+     * ada). Baris terakhir "+ Tambah Akun" memakai alur tambah akun lama
+     * dari drawer ini.
+     */
+    private fun refreshDrawerAccounts() {
+        lifecycleScope.launch {
+            val list = runCatching { repository.accounts() }.getOrDefault(emptyList())
+            accountsContainer.removeAllViews()
+            list.forEachIndexed { index, account ->
+                val isActive = account.id == accountId
+                val (chipBg, chipIcon) = avatarChips[index % avatarChips.size]
+                val row = LinearLayout(this@AccountWebActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
+                    )
+                    isClickable = true
+                    isFocusable = true
+                    setPadding(dp(8), 0, dp(8), 0)
+                    // Efek sentuh (ripple) standar.
+                    val outValue = TypedValue()
+                    theme.resolveAttribute(
+                        android.R.attr.selectableItemBackground, outValue, true
+                    )
+                    foreground = getDrawable(outValue.resourceId)
+                    if (isActive) {
+                        setBackgroundResource(R.drawable.drawer_row_active_background)
+                    }
+                    setOnClickListener {
+                        if (isActive) {
+                            setDrawer(false)
+                        } else {
+                            openAccount(account)
+                        }
+                    }
+                }
+                val avatar = TextView(this@AccountWebActivity).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+                    setBackgroundResource(chipBg)
+                    gravity = android.view.Gravity.CENTER
+                    text = account.name.firstOrNull()?.uppercase().orEmpty()
+                    textSize = 16f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(getColor(chipIcon))
+                }
+                val name = TextView(this@AccountWebActivity).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+                    )
+                    setPadding(dp(12), 0, 0, 0)
+                    text = account.name
+                    textSize = 15f
+                    setTextColor(getColor(R.color.expressive_on_surface))
+                    if (isActive) typeface = Typeface.DEFAULT_BOLD
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }
+                row.addView(avatar)
+                row.addView(name)
+                if (isActive) {
+                    val check = TextView(this@AccountWebActivity).apply {
+                        text = "✓"
+                        textSize = 16f
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(getColor(R.color.expressive_primary))
+                    }
+                    row.addView(check)
+                }
+                accountsContainer.addView(row)
+            }
+            // Baris "+ Tambah Akun" di bawah daftar.
+            val addRow = LinearLayout(this@AccountWebActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
+                )
+                isClickable = true
+                isFocusable = true
+                setPadding(dp(8), 0, dp(8), 0)
+                val outValue = TypedValue()
+                theme.resolveAttribute(
+                    android.R.attr.selectableItemBackground, outValue, true
+                )
+                foreground = getDrawable(outValue.resourceId)
+                setOnClickListener { addAccountFromDrawer() }
+            }
+            val addIcon = ImageView(this@AccountWebActivity).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+                setBackgroundResource(R.drawable.drawer_chip_green)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                setImageResource(R.drawable.ic_add)
+                setColorFilter(getColor(R.color.chip_green_icon))
+            }
+            val addLabel = TextView(this@AccountWebActivity).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+                )
+                setPadding(dp(12), 0, 0, 0)
+                setText(R.string.drawer_add_account)
+                textSize = 15f
+                setTextColor(getColor(R.color.expressive_on_surface))
+            }
+            addRow.addView(addIcon)
+            addRow.addView(addLabel)
+            accountsContainer.addView(addRow)
+        }
+    }
+
+    /**
+     * Alur tambah akun lama dari drawer WebView: akun baru dibuat lalu
+     * kembali ke daftar akun — WebView-nya TIDAK langsung dibuka;
+     * pengguna memilih sendiri dari daftar.
+     */
+    private fun addAccountFromDrawer() {
+        val account = runCatching {
+            runBlocking { repository.addAccount() }
+        }.getOrNull()
+        if (account != null) {
+            finish()
+        } else {
+            Toast.makeText(
+                this,
+                getString(R.string.msg_account_add_failed),
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -348,16 +525,6 @@ class AccountWebActivity : ComponentActivity() {
         startActivity(
             createIntent(this, account.id, account.name, account.slot)
         )
-        finish()
-    }
-
-    /** Kembali ke MainActivity dan minta tampilkan layar tertentu. */
-    private fun openMain(screen: String) {
-        val intent = Intent(this, MainActivity::class.java).apply {
-            putExtra(MainActivity.EXTRA_OPEN_SCREEN, screen)
-            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
-        startActivity(intent)
         finish()
     }
 
@@ -422,24 +589,32 @@ class AccountWebActivity : ComponentActivity() {
         })();
     """.trimIndent()
 
+    /** Hancurkan WebView + bersihkan sesi Private. Dipakai onDestroy dan
+     *  saat Keluar dari aplikasi; aman dipanggil dua kali. */
+    private fun destroyWebView() {
+        if (webViewDestroyed || !::webView.isInitialized) return
+        webViewDestroyed = true
+        runCatching {
+            webView.stopLoading()
+            // Mode Private: jangan sisakan sesi — hapus cookie + cache
+            // akun ini sebelum proses dimatikan.
+            if (privateMode) {
+                CookieManager.getInstance().removeAllCookies(null)
+                CookieManager.getInstance().flush()
+                webView.clearCache(true)
+            }
+            (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+            webView.destroy()
+        }
+    }
+
     override fun onDestroy() {
         // LANGKAH ISOLASI (3): saat Activity di-finish (pindah/tutup akun),
         // matikan proses WebView ini. Peluncuran akun berikutnya jadi selalu
         // start dari proses bersih dan bisa memakai suffix akun yang baru.
         // Tidak dilakukan saat rotasi layar (isFinishing == false).
         if (isFinishing && ::webView.isInitialized) {
-            runCatching {
-                webView.stopLoading()
-                // Mode Private: jangan sisakan sesi — hapus cookie + cache
-                // akun ini sebelum proses dimatikan.
-                if (privateMode) {
-                    CookieManager.getInstance().removeAllCookies(null)
-                    CookieManager.getInstance().flush()
-                    webView.clearCache(true)
-                }
-                (webView.parent as? android.view.ViewGroup)?.removeView(webView)
-                webView.destroy()
-            }
+            destroyWebView()
             Process.killProcess(Process.myPid())
         }
         super.onDestroy()

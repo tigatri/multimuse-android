@@ -23,4 +23,6 @@
     <color name="chip_purple_icon">#6A1B9A</color>
     <color name="chip_teal_bg">#B2DFDB</color>
     <color name="chip_teal_icon">#00695C</color>
+    <color name="chip_red_bg">#FFCDD2</color>
+    <color name="chip_red_icon">#B71C1C</color>
 </resources>

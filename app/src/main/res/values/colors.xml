@@ -7,4 +7,8 @@
     <color name="drawer_green">#22C55E</color>
     <color name="drawer_purple">#7C3AED</color>
     <color name="ink">#1A1A2E</color>
+    <!-- Tema kaca (glassmorphism, mode terang): permukaan + border kaca. -->
+    <color name="glass_white">#99FFFFFF</color>
+    <color name="glass_border">#A6FFFFFF</color>
+    <color name="glass_blue_button">#BF2563EB</color>
 </resources>

@@ -6,6 +6,7 @@
   dibuka/ditutup dari tombol menu dan dengan mengetuk area gelap.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/lavender_background">
@@ -195,49 +196,72 @@
 
         <Button
             android:id="@+id/drawer_btn_add"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
+            android:gravity="start|center_vertical"
             android:text="@string/add_account"
-            android:textColor="@color/ink" />
+            android:textColor="@color/ink"
+            app:icon="@drawable/ic_add"
+            app:iconTint="@color/ink" />
 
         <Button
             android:id="@+id/drawer_btn_home"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
+            android:gravity="start|center_vertical"
             android:text="@string/muse_home"
-            android:textColor="@color/ink" />
+            android:textColor="@color/ink"
+            app:icon="@drawable/ic_home"
+            app:iconTint="@color/ink" />
 
         <Button
             android:id="@+id/drawer_btn_reload"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
+            android:gravity="start|center_vertical"
             android:text="@string/reload_page"
-            android:textColor="@color/ink" />
+            android:textColor="@color/ink"
+            app:icon="@drawable/ic_refresh"
+            app:iconTint="@color/ink" />
 
         <Button
             android:id="@+id/drawer_btn_settings"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
+            android:gravity="start|center_vertical"
             android:text="@string/settings"
-            android:textColor="@color/ink" />
+            android:textColor="@color/ink"
+            app:icon="@drawable/ic_settings"
+            app:iconTint="@color/ink" />
 
         <Button
             android:id="@+id/drawer_btn_ip"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
+            android:gravity="start|center_vertical"
             android:text="@string/check_ip"
-            android:textColor="@color/ink" />
+            android:textColor="@color/ink"
+            app:icon="@drawable/ic_public"
+            app:iconTint="@color/ink" />
 
     </LinearLayout>
+
+    <!-- Overlay Pengaturan di atas WebView: tampil sebagai dialog, tanpa
+         kembali ke halaman depan aplikasi. -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/settings_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
 
 </FrameLayout>

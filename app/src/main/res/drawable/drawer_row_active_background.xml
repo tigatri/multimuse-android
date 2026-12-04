@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Latar baris akun yang sedang aktif di dalam drawer WebView:
+     primaryContainer Expressive, sudut membulat. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/expressive_primary_container" />
+    <corners android:radius="16dp" />
+</shape>

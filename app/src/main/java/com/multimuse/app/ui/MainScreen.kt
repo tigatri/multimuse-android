@@ -1,6 +1,7 @@
 package com.multimuse.app.ui
 
 import android.app.Activity
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -138,9 +139,16 @@ fun MainScreen(
     // Tombol kembali keluar dari mode tandai, bukan dari aplikasi.
     BackHandler(enabled = selectionMode) { exitSelection() }
 
+    // Notifikasi perubahan pengaturan tampil sebagai Toast agar muncul
+    // DI DEPAN overlay Pengaturan, bukan tertutup di belakangnya.
+    val screenContext = LocalContext.current
     LaunchedEffect(message) {
         if (message != null) {
-            snackbarHostState.showSnackbar(message)
+            if (viewModel.currentScreen == Screen.SETTINGS) {
+                Toast.makeText(screenContext, message, Toast.LENGTH_SHORT).show()
+            } else {
+                snackbarHostState.showSnackbar(message)
+            }
             viewModel.clearMessage()
         }
     }
@@ -475,6 +483,11 @@ private fun AccountsContent(
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Text(stringResource(R.string.accounts_title), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        stringResource(R.string.accounts_count, accounts.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 items(accounts, key = { it.id }) { account ->
                     AccountCard(
@@ -502,6 +515,11 @@ private fun AccountsContent(
                 }
                 item {
                     Text(stringResource(R.string.accounts_title), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        stringResource(R.string.accounts_count, accounts.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 items(accounts, key = { it.id }) { account ->
                     AccountCard(

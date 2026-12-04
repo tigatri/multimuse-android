@@ -223,7 +223,6 @@ private fun GeneralTab(
 
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.general_appearance), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.appearance_color), style = MaterialTheme.typography.bodyMedium)
         var colorExpanded by remember { mutableStateOf(false) }
         SettingsDropdown(
             valueLabel = stringResource(
@@ -261,7 +260,6 @@ private fun GeneralTab(
                 )
             }
         }
-        Text(stringResource(R.string.appearance_mode), style = MaterialTheme.typography.bodyMedium)
         var modeExpanded by remember { mutableStateOf(false) }
         SettingsDropdown(
             valueLabel = stringResource(

@@ -3,10 +3,9 @@ package com.multimuse.app.ui
 import android.app.Activity
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,8 +26,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -44,7 +43,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -58,7 +56,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -81,27 +78,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.multimuse.app.R
 import com.multimuse.app.data.Account
-import com.multimuse.app.ui.theme.ActiveGreen
-import com.multimuse.app.ui.theme.GlassActivePill
-import com.multimuse.app.ui.theme.GlassActiveText
-import com.multimuse.app.ui.theme.GlassAvatar
-import com.multimuse.app.ui.theme.GlassBlue
-import com.multimuse.app.ui.theme.GlassBorder
-import com.multimuse.app.ui.theme.GlassSleepPill
-import com.multimuse.app.ui.theme.GlassSleepText
-import com.multimuse.app.ui.theme.GlassSurface
-import com.multimuse.app.ui.theme.LavenderSurface
-import com.multimuse.app.ui.theme.MuseBlue
-import com.multimuse.app.ui.theme.SleepingGray
-import com.multimuse.app.ui.theme.glassGradientBrush
-import com.multimuse.app.ui.theme.useGlassTheme
+import com.multimuse.app.ui.theme.DrawerChipBlue
+import com.multimuse.app.ui.theme.DrawerChipGreen
+import com.multimuse.app.ui.theme.DrawerChipOrange
+import com.multimuse.app.ui.theme.DrawerChipPurple
+import com.multimuse.app.ui.theme.DrawerChipTeal
+import com.multimuse.app.ui.theme.ExpressiveCardShape
+import com.multimuse.app.ui.theme.ExpressiveDialogShape
+import com.multimuse.app.ui.theme.ExpressiveDrawerShape
+import com.multimuse.app.ui.theme.ExpressivePillShape
+import com.multimuse.app.ui.theme.avatarColorFor
+import com.multimuse.app.ui.theme.statusPillColors
 import kotlinx.coroutines.launch
 
 /**
@@ -116,8 +112,6 @@ fun MainScreen(
 ) {
     val accounts by viewModel.accounts.collectAsState()
     val activeId by viewModel.activeAccountId.collectAsState()
-    // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
-    val glass = useGlassTheme()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -175,24 +169,22 @@ fun MainScreen(
         scope.launch { drawerState.close() }
     }
 
-    // Latar gradien pastel (mode terang) membungkus seluruh layar agar
-    // panel kaca di atasnya terlihat tembus pandang.
+    // Latar mengikuti skema warna Expressive (terang/gelap).
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .then(
-                if (glass) Modifier.background(glassGradientBrush())
-                else Modifier.background(MaterialTheme.colorScheme.background)
-            )
+            .background(MaterialTheme.colorScheme.background)
     ) {
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet(
-                drawerContainerColor = if (glass) GlassSurface else LavenderSurface
+                drawerContainerColor = MaterialTheme.colorScheme.surface,
+                drawerShape = ExpressiveDrawerShape
             ) {
                 DrawerContent(
                     isAdding = viewModel.isAddingAccount,
+                    currentScreen = viewModel.currentScreen,
                     onAddAccount = { viewModel.addAccount() },
                     onHome = {
                         // Kembali ke halaman depan aplikasi (daftar akun).
@@ -222,10 +214,15 @@ fun MainScreen(
             topBar = {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = if (glass) Color.Transparent
-                        else MaterialTheme.colorScheme.surface
+                        containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold) },
+                    title = {
+                        Text(
+                            stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 28.sp),
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
                     navigationIcon = {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
                             Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.menu))
@@ -295,9 +292,8 @@ fun MainScreen(
     if (viewModel.currentScreen == Screen.SETTINGS) {
         Dialog(onDismissRequest = { viewModel.showScreen(Screen.ACCOUNTS) }) {
             Surface(
-                shape = if (glass) RoundedCornerShape(24.dp) else RoundedCornerShape(20.dp),
-                color = if (glass) GlassSurface else MaterialTheme.colorScheme.surface,
-                border = if (glass) BorderStroke(1.dp, GlassBorder) else null,
+                shape = ExpressiveDialogShape,
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()
                     .fillMaxHeight(0.92f)
@@ -311,7 +307,7 @@ fun MainScreen(
                     ) {
                         Text(
                             stringResource(R.string.settings),
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.displaySmall,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f)
                         )
@@ -401,14 +397,13 @@ fun MainScreen(
 @Composable
 private fun DrawerContent(
     isAdding: Boolean,
+    currentScreen: Screen,
     onAddAccount: () -> Unit,
     onHome: () -> Unit,
     onReload: () -> Unit,
     onSettings: () -> Unit,
     onIpCheck: () -> Unit
 ) {
-    // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
-    val glass = useGlassTheme()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -417,28 +412,33 @@ private fun DrawerContent(
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // Logo Expressive: lingkaran primary besar berisi M putih.
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (glass) GlassSurface else MuseBlue)
-                        .border(
-                            1.dp,
-                            if (glass) GlassBorder else Color.Transparent,
-                            RoundedCornerShape(10.dp)
-                        ),
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         "M",
-                        color = if (glass) MuseBlue else Color.White,
-                        fontWeight = FontWeight.Bold
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 24.sp
                     )
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold)
-                    Text("Multi-Account 1.0", style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Multi-Account 1.0",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -452,103 +452,109 @@ private fun DrawerContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(6.dp))
-            OutlinedButton(
-                onClick = onAddAccount,
+            DrawerItem(
+                icon = Icons.Default.Add,
+                label = if (isAdding) stringResource(R.string.adding_account)
+                else stringResource(R.string.add_account),
+                chipBackground = DrawerChipGreen.background,
+                chipIconColor = DrawerChipGreen.icon,
+                selected = false,
                 enabled = !isAdding,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = if (glass) GlassSurface else Color.Transparent,
-                    contentColor = if (glass) MuseBlue else MaterialTheme.colorScheme.primary
-                ),
-                border = BorderStroke(
-                    1.dp,
-                    if (glass) GlassBorder else MaterialTheme.colorScheme.outline
-                )
-            ) {
-                if (isAdding) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.adding_account))
-                } else {
-                    Icon(Icons.Default.Add, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.add_account))
+                onClick = onAddAccount,
+                trailing = {
+                    if (isAdding) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                    }
                 }
-            }
+            )
             Spacer(Modifier.height(6.dp))
-            OutlinedButton(
-                onClick = onHome,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = if (glass) GlassSurface else Color.Transparent,
-                    contentColor = if (glass) MuseBlue else MaterialTheme.colorScheme.primary
-                ),
-                border = BorderStroke(
-                    1.dp,
-                    if (glass) GlassBorder else MaterialTheme.colorScheme.outline
-                )
-            ) {
-                Icon(Icons.Default.Home, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.muse_home))
-            }
+            DrawerItem(
+                icon = Icons.Default.Home,
+                label = stringResource(R.string.muse_home),
+                chipBackground = DrawerChipBlue.background,
+                chipIconColor = DrawerChipBlue.icon,
+                selected = currentScreen == Screen.ACCOUNTS,
+                onClick = onHome
+            )
             Spacer(Modifier.height(6.dp))
-            OutlinedButton(
-                onClick = onReload,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = if (glass) GlassSurface else Color.Transparent,
-                    contentColor = if (glass) MuseBlue else MaterialTheme.colorScheme.primary
-                ),
-                border = BorderStroke(
-                    1.dp,
-                    if (glass) GlassBorder else MaterialTheme.colorScheme.outline
-                )
-            ) {
-                Icon(Icons.Default.Refresh, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.reload_page))
-            }
+            DrawerItem(
+                icon = Icons.Default.Refresh,
+                label = stringResource(R.string.reload_page),
+                chipBackground = DrawerChipOrange.background,
+                chipIconColor = DrawerChipOrange.icon,
+                selected = false,
+                onClick = onReload
+            )
             Spacer(Modifier.height(6.dp))
-            OutlinedButton(
-                onClick = onSettings,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = if (glass) GlassSurface else Color.Transparent,
-                    contentColor = if (glass) MuseBlue else MaterialTheme.colorScheme.primary
-                ),
-                border = BorderStroke(
-                    1.dp,
-                    if (glass) GlassBorder else MaterialTheme.colorScheme.outline
-                )
-            ) {
-                Icon(Icons.Default.Settings, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.settings))
-            }
+            DrawerItem(
+                icon = Icons.Default.Settings,
+                label = stringResource(R.string.settings),
+                chipBackground = DrawerChipPurple.background,
+                chipIconColor = DrawerChipPurple.icon,
+                selected = currentScreen == Screen.SETTINGS,
+                onClick = onSettings
+            )
             Spacer(Modifier.height(6.dp))
-            OutlinedButton(
-                onClick = onIpCheck,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = if (glass) GlassSurface else Color.Transparent,
-                    contentColor = if (glass) MuseBlue else MaterialTheme.colorScheme.primary
-                ),
-                border = BorderStroke(
-                    1.dp,
-                    if (glass) GlassBorder else MaterialTheme.colorScheme.outline
-                )
-            ) {
-                Icon(Icons.Default.Public, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.check_ip))
-            }
+            DrawerItem(
+                icon = Icons.Default.Public,
+                label = stringResource(R.string.check_ip),
+                chipBackground = DrawerChipTeal.background,
+                chipIconColor = DrawerChipTeal.icon,
+                selected = currentScreen == Screen.IP_CHECK,
+                onClick = onIpCheck
+            )
         }
+    }
+}
+
+/**
+ * Satu baris menu drawer Expressive: chip ikon berwarna + label.
+ * Menu aktif disorot pil primaryContainer selebar baris (lihat mockup).
+ */
+@Composable
+private fun DrawerItem(
+    icon: ImageVector,
+    label: String,
+    chipBackground: Color,
+    chipIconColor: Color,
+    selected: Boolean,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+    trailing: @Composable (() -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ExpressivePillShape)
+            .background(
+                if (selected) MaterialTheme.colorScheme.primaryContainer
+                else Color.Transparent
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(chipBackground),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = chipIconColor)
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            label,
+            modifier = Modifier.weight(1f),
+            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+            else MaterialTheme.colorScheme.onSurface,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+        )
+        trailing?.invoke()
     }
 }
 
@@ -587,16 +593,19 @@ private fun AccountsContent(
                     }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(stringResource(R.string.accounts_title), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        stringResource(R.string.accounts_title),
+                        style = MaterialTheme.typography.displaySmall
+                    )
                     Text(
                         stringResource(R.string.accounts_count, accounts.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                items(accounts, key = { it.id }) { account ->
+                itemsIndexed(accounts, key = { _, account -> account.id }) { index, account ->
                     AccountCard(
-                        account, activeId, onOpenAccount,
+                        index, account, activeId, onOpenAccount,
                         menuFor, onMenuForChange, onRenameRequest, onRemoveRequest,
                         selectionMode, selectedIds.contains(account.id),
                         onToggleSelect, onLongPressAccount
@@ -619,16 +628,19 @@ private fun AccountsContent(
                     }
                 }
                 item {
-                    Text(stringResource(R.string.accounts_title), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        stringResource(R.string.accounts_title),
+                        style = MaterialTheme.typography.displaySmall
+                    )
                     Text(
                         stringResource(R.string.accounts_count, accounts.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                items(accounts, key = { it.id }) { account ->
+                itemsIndexed(accounts, key = { _, account -> account.id }) { index, account ->
                     AccountCard(
-                        account, activeId, onOpenAccount,
+                        index, account, activeId, onOpenAccount,
                         menuFor, onMenuForChange, onRenameRequest, onRemoveRequest,
                         selectionMode, selectedIds.contains(account.id),
                         onToggleSelect, onLongPressAccount
@@ -672,6 +684,7 @@ private fun SelectionBar(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AccountCard(
+    index: Int,
     account: Account,
     activeId: String?,
     onOpenAccount: (Account) -> Unit,
@@ -684,8 +697,6 @@ private fun AccountCard(
     onToggleSelect: (String) -> Unit,
     onLongPressAccount: (Account) -> Unit
 ) {
-    // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
-    val glass = useGlassTheme()
     val isActive = account.id == activeId
     Card(
         modifier = Modifier.combinedClickable(
@@ -695,19 +706,12 @@ private fun AccountCard(
             },
             onLongClick = { onLongPressAccount(account) }
         ),
-        shape = RoundedCornerShape(20.dp),
+        shape = ExpressiveCardShape,
         colors = CardDefaults.cardColors(
-            containerColor = when {
-                glass && selected -> MuseBlue.copy(alpha = 0.18f)
-                glass -> GlassSurface
-                selected -> MaterialTheme.colorScheme.primaryContainer
-                else -> MaterialTheme.colorScheme.surfaceVariant
-            }
+            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surface
         ),
-        border = if (glass) BorderStroke(1.dp, GlassBorder) else null,
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (glass) 4.dp else 0.dp
-        )
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
             modifier = Modifier
@@ -721,54 +725,44 @@ private fun AccountCard(
                     onCheckedChange = { onToggleSelect(account.id) }
                 )
                 Spacer(Modifier.width(4.dp))
-            } else if (glass) {
-                // Avatar kaca: lingkaran tembus pandang berisi huruf M putih.
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(GlassAvatar)
-                        .border(1.dp, GlassBorder, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("M", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.width(12.dp))
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(if (isActive) ActiveGreen else SleepingGray)
-                )
-                Spacer(Modifier.width(12.dp))
             }
+            // Avatar Expressive: lingkaran besar berisi M putih, warna
+            // berbeda per akun (ungu, teal, pink, berulang).
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(avatarColorFor(index)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    "M",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 24.sp
+                )
+            }
+            Spacer(Modifier.width(12.dp))
             Text(
                 account.name,
                 modifier = Modifier.weight(1f),
-                fontWeight = if (glass) FontWeight.Bold else FontWeight.Normal
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp
             )
-            if (glass) {
-                // Lencana status kaca: hijau untuk Aktif, abu-abu untuk Tidur.
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isActive) GlassActivePill else GlassSleepPill)
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        if (isActive) stringResource(R.string.status_active)
-                        else stringResource(R.string.status_sleeping),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isActive) GlassActiveText else GlassSleepText,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            } else {
+            // Lencana status: pil hijau "Aktif" / abu-abu "Tidur".
+            val (pillBackground, pillText) = statusPillColors(isActive)
+            Box(
+                modifier = Modifier
+                    .clip(ExpressivePillShape)
+                    .background(pillBackground)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            ) {
                 Text(
                     if (isActive) stringResource(R.string.status_active)
                     else stringResource(R.string.status_sleeping),
-                    style = MaterialTheme.typography.labelSmall
+                    style = MaterialTheme.typography.labelSmall,
+                    color = pillText,
+                    fontWeight = FontWeight.Bold
                 )
             }
             Box {
@@ -801,44 +795,28 @@ private fun AccountCard(
 
 @Composable
 private fun AddAccountButton(onAddAccount: () -> Unit, isAdding: Boolean) {
-    // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
-    val glass = useGlassTheme()
-    if (glass) {
-        // Tombol kaca biru semi-transparan (lihat mockup daftar akun).
-        Button(
-            onClick = onAddAccount,
-            enabled = !isAdding,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = GlassBlue,
-                contentColor = Color.White
-            ),
-            border = BorderStroke(1.dp, GlassBorder)
-        ) {
-            AddAccountButtonContent(isAdding)
-        }
-    } else {
-        OutlinedButton(
-            onClick = onAddAccount,
-            enabled = !isAdding,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            AddAccountButtonContent(isAdding)
-        }
+    // Tombol utama Expressive: pil besar berisi warna primary.
+    Button(
+        onClick = onAddAccount,
+        enabled = !isAdding,
+        modifier = Modifier.fillMaxWidth(),
+        shape = ExpressivePillShape,
+        contentPadding = PaddingValues(vertical = 16.dp)
+    ) {
+        AddAccountButtonContent(isAdding)
     }
 }
 
-/** Isi tombol + Tambah Akun (dipakai ulang tombol kaca dan tombol lama). */
+/** Isi tombol + Tambah Akun. */
 @Composable
 private fun RowScope.AddAccountButtonContent(isAdding: Boolean) {
     if (isAdding) {
         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
         Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.adding_account))
+        Text(stringResource(R.string.adding_account), fontSize = 18.sp, fontWeight = FontWeight.Bold)
     } else {
         Icon(Icons.Default.Add, contentDescription = null)
         Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.add_account))
+        Text(stringResource(R.string.add_account), fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }

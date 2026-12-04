@@ -15,7 +15,6 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
@@ -51,11 +49,9 @@ import com.multimuse.app.data.LocaleHelper
 import com.multimuse.app.ui.MainActivity
 import com.multimuse.app.ui.MainViewModel
 import com.multimuse.app.ui.SettingsScreen
-import com.multimuse.app.ui.theme.GlassBorder
-import com.multimuse.app.ui.theme.GlassSurface
+import com.multimuse.app.ui.theme.ExpressiveDialogShape
 import com.multimuse.app.ui.theme.MultiMuseTheme
 import com.multimuse.app.ui.theme.resolveDarkTheme
-import com.multimuse.app.ui.theme.useGlassTheme
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
@@ -178,16 +174,11 @@ class AccountWebActivity : ComponentActivity() {
                 themeColor = settings.themeColor,
                 darkTheme = resolveDarkTheme(settings.themeMode)
             ) {
-                // Tema kaca hanya untuk mode terang; mode gelap tetap seperti semula.
-                val glass = useGlassTheme()
                 if (showSettings) {
                     Dialog(onDismissRequest = { hideSettingsOverlay() }) {
                         Surface(
-                            shape = if (glass) RoundedCornerShape(24.dp)
-                            else RoundedCornerShape(20.dp),
-                            color = if (glass) GlassSurface
-                            else MaterialTheme.colorScheme.surface,
-                            border = if (glass) BorderStroke(1.dp, GlassBorder) else null,
+                            shape = ExpressiveDialogShape,
+                            color = MaterialTheme.colorScheme.surface,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .fillMaxHeight(0.92f)
@@ -205,7 +196,7 @@ class AccountWebActivity : ComponentActivity() {
                                 ) {
                                     Text(
                                         stringResource(R.string.settings),
-                                        style = MaterialTheme.typography.titleLarge,
+                                        style = MaterialTheme.typography.displaySmall,
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -233,7 +224,7 @@ class AccountWebActivity : ComponentActivity() {
         // lebarnya diketahui saat pertama dibuka).
         drawerPanel.post { drawerPanel.translationX = -drawerPanel.width.toFloat() }
         drawerScrim.setOnClickListener { setDrawer(false) }
-        findViewById<Button>(R.id.drawer_btn_close).setOnClickListener { setDrawer(false) }
+        findViewById<View>(R.id.drawer_btn_close).setOnClickListener { setDrawer(false) }
 
         findViewById<TextView>(R.id.web_account_title).text = accountName
         findViewById<TextView>(R.id.web_tab_pill).text = "$accountName · muse.ai"
@@ -251,7 +242,7 @@ class AccountWebActivity : ComponentActivity() {
         }
 
         // Aksi cepat di drawer.
-        findViewById<Button>(R.id.drawer_btn_add).setOnClickListener {
+        findViewById<View>(R.id.drawer_btn_add).setOnClickListener {
             // Akun baru dibuat lalu kembali ke daftar akun — WebView-nya
             // TIDAK langsung dibuka; pengguna memilih sendiri dari daftar.
             val account = runCatching {
@@ -267,22 +258,22 @@ class AccountWebActivity : ComponentActivity() {
                 ).show()
             }
         }
-        findViewById<Button>(R.id.drawer_btn_home).setOnClickListener {
+        findViewById<View>(R.id.drawer_btn_home).setOnClickListener {
             // Kembali ke halaman depan aplikasi (daftar akun).
             finish()
         }
-        findViewById<Button>(R.id.drawer_btn_reload).setOnClickListener {
+        findViewById<View>(R.id.drawer_btn_reload).setOnClickListener {
             // Refresh halaman yang sedang dibuka.
             setDrawer(false)
             webView.reload()
         }
-        findViewById<Button>(R.id.drawer_btn_settings).setOnClickListener {
+        findViewById<View>(R.id.drawer_btn_settings).setOnClickListener {
             // Pengaturan tampil sebagai OVERLAY di atas WebView — tidak
             // kembali ke halaman depan aplikasi.
             setDrawer(false)
             showSettingsOverlay()
         }
-        findViewById<Button>(R.id.drawer_btn_ip).setOnClickListener {
+        findViewById<View>(R.id.drawer_btn_ip).setOnClickListener {
             openMain("ip_check")
         }
 

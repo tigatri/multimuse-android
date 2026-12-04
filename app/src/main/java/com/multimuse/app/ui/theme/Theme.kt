@@ -9,43 +9,60 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 /**
- * Skema warna mengikuti warna tema yang dipilih di Pengaturan > tab Umum.
- * Terang memakai latar lavender ala replika web; gelap memakai latar
- * gelap dengan primary yang lebih terang agar tetap terbaca.
+ * Skema warna Material 3 Expressive (terang + gelap).
+ *
+ * Pilihan "ungu" adalah palet mockup yang disetujui Siman, nilainya persis
+ * spesifikasi: primary #6750A4 / #D0BCFF, container #EADDFF / #4F378B,
+ * latar #F6F2FA / #141218. Pilihan warna lain diturunkan dari seed-nya
+ * dengan pencampuran yang sama, supaya tetap terasa Expressive.
  */
-private fun lightScheme(seed: Color): ColorScheme = lightColorScheme(
-    primary = seed,
-    onPrimary = Color.White,
-    primaryContainer = LavenderSurface,
-    onPrimaryContainer = Ink,
-    secondary = seed,
-    background = LavenderBackground,
-    onBackground = Ink,
-    surface = Color.White,
-    onSurface = Ink,
-    surfaceVariant = LavenderSurface,
-    onSurfaceVariant = MutedText
+
+/** Campur dua warna: t=0 → a, t=1 → b. */
+private fun mix(a: Color, b: Color, t: Float): Color = Color(
+    red = a.red + (b.red - a.red) * t,
+    green = a.green + (b.green - a.green) * t,
+    blue = a.blue + (b.blue - a.blue) * t
 )
 
-private fun darkScheme(seed: Color): ColorScheme {
-    // Primary gelap: seed dicerahkan (dicampur putih) agar kontras di latar gelap.
-    val bright = Color(
-        red = (seed.red + 1f) / 2f,
-        green = (seed.green + 1f) / 2f,
-        blue = (seed.blue + 1f) / 2f
+private fun lightScheme(seed: Color): ColorScheme {
+    val isPurple = seed == ThemeSeedPurple
+    return lightColorScheme(
+        primary = seed,
+        onPrimary = Color.White,
+        primaryContainer = if (isPurple) Color(0xFFEADDFF)
+        else mix(seed, Color.White, 0.85f),
+        onPrimaryContainer = if (isPurple) Color(0xFF21005D)
+        else mix(seed, Color.Black, 0.45f),
+        secondary = seed,
+        background = if (isPurple) Color(0xFFF6F2FA)
+        else mix(seed, Color.White, 0.95f),
+        onBackground = Ink,
+        surface = Color.White,
+        onSurface = Ink,
+        surfaceVariant = mix(seed, Color.White, 0.90f),
+        onSurfaceVariant = MutedText,
+        outline = Color(0xFF79747E)
     )
+}
+
+private fun darkScheme(seed: Color): ColorScheme {
+    val isPurple = seed == ThemeSeedPurple
+    val bright = if (isPurple) Color(0xFFD0BCFF) else mix(seed, Color.White, 0.62f)
     return darkColorScheme(
         primary = bright,
-        onPrimary = Color(0xFF0B1E3A),
-        primaryContainer = Color(0xFF2A2A3D),
-        onPrimaryContainer = Color(0xFFEDEDF2),
+        onPrimary = if (isPurple) Color(0xFF381E72) else Color(0xFF1D1B20),
+        primaryContainer = if (isPurple) Color(0xFF4F378B)
+        else mix(seed, Color.Black, 0.45f),
+        onPrimaryContainer = if (isPurple) Color(0xFFEADDFF)
+        else mix(seed, Color.White, 0.85f),
         secondary = bright,
-        background = Color(0xFF14141F),
-        onBackground = Color(0xFFEDEDF2),
-        surface = Color(0xFF1E1E2E),
-        onSurface = Color(0xFFEDEDF2),
-        surfaceVariant = Color(0xFF2A2A3D),
-        onSurfaceVariant = Color(0xFFB9B9C9)
+        background = Color(0xFF141218),
+        onBackground = Color(0xFFE6E0E9),
+        surface = Color(0xFF211F26),
+        onSurface = Color(0xFFE6E0E9),
+        surfaceVariant = Color(0xFF49454F),
+        onSurfaceVariant = Color(0xFFCAC4D0),
+        outline = Color(0xFF938F99)
     )
 }
 
@@ -55,7 +72,7 @@ private fun darkScheme(seed: Color): ColorScheme {
  */
 @Composable
 fun MultiMuseTheme(
-    themeColor: String = "blue",
+    themeColor: String = "purple",
     darkTheme: Boolean? = null,
     content: @Composable () -> Unit
 ) {

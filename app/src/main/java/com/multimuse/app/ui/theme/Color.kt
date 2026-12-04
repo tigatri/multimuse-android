@@ -2,22 +2,26 @@ package com.multimuse.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-/** Palet meniru replika web MultiMuse: sidebar lavender + biru Muse. */
-val LavenderBackground = Color(0xFFF3F0FA)
-val LavenderSurface = Color(0xFFE9E4F8)
-val LavenderBorder = Color(0xFFD9D2F0)
-val MuseBlue = Color(0xFF2563EB)
-val MuseBlueDark = Color(0xFF1D4ED8)
-val Ink = Color(0xFF1A1A2E)
-val MutedText = Color(0xFF6B6B7B)
-val ActiveGreen = Color(0xFF16A34A)
-val SleepingGray = Color(0xFF9CA3AF)
+/**
+ * Palet Material 3 Expressive — lihat mockup di
+ * workspace/multimuse-android/redesign/media-generation-multimuse-m3e-*.webp.
+ *
+ * Warna netral mengikuti skema M3: latar terang keunguan,
+ * permukaan kartu arang gelap. Warna aksen mengikuti pilihan "warna tema"
+ * di Pengaturan (ungu = palet mockup yang disetujui).
+ */
+
+/** Teks utama di atas latar terang. */
+val Ink = Color(0xFF1D1B20)
+
+/** Teks sekunder di atas latar terang. */
+val MutedText = Color(0xFF49454F)
 
 /** Warna seed tema yang bisa dipilih di Pengaturan > tab Umum. */
-val ThemeSeedBlue = MuseBlue
-val ThemeSeedPurple = Color(0xFF7C3AED)
-val ThemeSeedGreen = Color(0xFF16A34A)
-val ThemeSeedOrange = Color(0xFFEA580C)
+val ThemeSeedBlue = Color(0xFF0B57D0)
+val ThemeSeedPurple = Color(0xFF6750A4)
+val ThemeSeedGreen = Color(0xFF146C2E)
+val ThemeSeedOrange = Color(0xFFB54708)
 
 /** Daftar pilihan warna tema (kunci, label resource, warna seed). */
 val ThemeColorChoices = listOf("blue", "purple", "green", "orange")

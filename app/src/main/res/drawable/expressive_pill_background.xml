@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pil tab "Nama · muse.ai" di bar browser WebView: surfaceVariant
+     Expressive, sudut membulat. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/expressive_surface_variant" />
+    <corners android:radius="16dp" />
+</shape>

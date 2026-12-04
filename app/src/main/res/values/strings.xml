@@ -9,6 +9,7 @@
 
     <!-- Layar utama -->
     <string name="accounts_title">Akun Muse</string>
+    <string name="accounts_count">%1$d akun ditambahkan</string>
     <string name="accounts_note">Ketuk akun untuk login muse.ai di WebView-nya sendiri. Cookie, cache, dan localStorage tiap akun terpisah.</string>
     <string name="active_account_info">Akun aktif • proses :webview_%1$d</string>
     <string name="open_in_webview">Buka %1$s di WebView</string>

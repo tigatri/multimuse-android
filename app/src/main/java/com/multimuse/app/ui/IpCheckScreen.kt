@@ -63,6 +63,7 @@ fun IpCheckScreen(viewModel: MainViewModel) {
  */
 @Composable
 fun IpCheckSection(viewModel: MainViewModel) {
+    val state = viewModel.ipState
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(
             onClick = { viewModel.checkIp() },

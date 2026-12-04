@@ -398,8 +398,6 @@ private fun BrowserTab(viewModel: MainViewModel, settings: AppSettings) {
                     )
                 },
                 enabled = !viewModel.isSavingSettings,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !viewModel.isSavingSettings,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (viewModel.isSavingSettings) {

@@ -58,7 +58,7 @@ data class AppSettings(
     val proxyHost: String = "",
     val proxyPort: Int = 8080,
     val language: String = "id",
-    val themeColor: String = "blue",
+    val themeColor: String = "purple",
     val themeMode: String = "system",
     val timezone: String = "Asia/Jakarta"
 ) {
@@ -88,9 +88,9 @@ data class AppSettings(
                 proxyHost = o.optString("proxyHost", ""),
                 proxyPort = o.optInt("proxyPort", 8080),
                 language = o.optString("language", "id").takeIf { it == "en" } ?: "id",
-                themeColor = o.optString("themeColor", "blue").takeIf {
+                themeColor = o.optString("themeColor", "purple").takeIf {
                     it in setOf("blue", "purple", "green", "orange")
-                } ?: "blue",
+                } ?: "purple",
                 themeMode = o.optString("themeMode", "system").takeIf {
                     it in setOf("light", "dark", "system")
                 } ?: "system",

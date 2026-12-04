@@ -4,12 +4,13 @@
   (menu, mundur, maju, reload, gembok, nama akun, pill tab "Nama · muse.ai")
   + WebView yang mengisi sisa layar + menu navigasi (drawer) yang bisa
   dibuka/ditutup dari tombol menu dan dengan mengetuk area gelap.
+  Tema: Material 3 Expressive (terang/gelap mengikuti values-night).
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/glass_gradient_background">
+    android:background="@color/expressive_background">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -25,7 +26,7 @@
             android:paddingTop="6dp"
             android:paddingEnd="8dp"
             android:paddingBottom="6dp"
-            android:background="@color/glass_white">
+            android:background="@color/expressive_surface">
 
             <Button
                 android:id="@+id/web_btn_menu"
@@ -87,7 +88,7 @@
                 android:text="@string/app_name"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                android:textColor="@color/ink"
+                android:textColor="@color/expressive_on_surface"
                 android:ellipsize="end"
                 android:maxLines="1" />
 
@@ -95,13 +96,13 @@
                 android:id="@+id/web_tab_pill"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/glass_pill_background"
+                android:background="@drawable/expressive_pill_background"
                 android:paddingStart="10dp"
                 android:paddingTop="4dp"
                 android:paddingEnd="10dp"
                 android:paddingBottom="4dp"
                 android:textSize="12sp"
-                android:textColor="@color/ink"
+                android:textColor="@color/expressive_on_surface"
                 android:ellipsize="end"
                 android:maxLines="1" />
 
@@ -123,7 +124,8 @@
         android:background="#80000000"
         android:visibility="gone" />
 
-    <!-- Menu navigasi (drawer) — disembunyikan dengan digeser ke kiri. -->
+    <!-- Menu navigasi (drawer) — disembunyikan dengan digeser ke kiri.
+         Baris menu Expressive: chip ikon berwarna + label. -->
     <LinearLayout
         android:id="@+id/drawer_panel"
         android:layout_width="300dp"
@@ -141,13 +143,13 @@
             android:gravity="center_vertical">
 
             <TextView
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
                 android:background="@drawable/drawer_logo_background"
                 android:gravity="center"
                 android:text="M"
-                android:textColor="@color/muse_blue"
-                android:textSize="20sp"
+                android:textColor="@color/expressive_on_primary"
+                android:textSize="24sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -155,21 +157,21 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="vertical"
-                android:paddingStart="10dp">
+                android:paddingStart="12dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/app_name"
-                    android:textColor="@color/ink"
-                    android:textSize="16sp"
+                    android:textColor="@color/expressive_on_surface"
+                    android:textSize="20sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Multi-Account 1.0"
-                    android:textColor="@color/ink"
+                    android:textColor="@color/expressive_on_surface_variant"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -190,84 +192,159 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="@string/drawer_quick_actions"
-            android:textColor="@color/ink"
+            android:textColor="@color/expressive_on_surface_variant"
             android:textSize="12sp"
             android:textStyle="bold" />
 
-        <Button
+        <LinearLayout
             android:id="@+id/drawer_btn_add"
-            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="56dp"
             android:layout_marginTop="6dp"
-            android:text="@string/add_account"
-            android:textColor="@color/muse_blue"
-            app:backgroundTint="@color/glass_white"
-            app:cornerRadius="24dp"
-            app:icon="@drawable/ic_add"
-            app:iconTint="@color/muse_blue"
-            app:strokeColor="@color/glass_border"
-            app:strokeWidth="1dp" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
 
-        <Button
+            <ImageView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/drawer_chip_green"
+                android:padding="8dp"
+                android:src="@drawable/ic_add"
+                android:tint="@color/chip_green_icon" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="@string/add_account"
+                android:textColor="@color/expressive_on_surface"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/drawer_btn_home"
-            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="56dp"
             android:layout_marginTop="6dp"
-            android:text="@string/muse_home"
-            android:textColor="@color/muse_blue"
-            app:backgroundTint="@color/glass_white"
-            app:cornerRadius="24dp"
-            app:icon="@drawable/ic_home"
-            app:iconTint="@color/muse_blue"
-            app:strokeColor="@color/glass_border"
-            app:strokeWidth="1dp" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
 
-        <Button
+            <ImageView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/drawer_chip_blue"
+                android:padding="8dp"
+                android:src="@drawable/ic_home"
+                android:tint="@color/chip_blue_icon" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="@string/muse_home"
+                android:textColor="@color/expressive_on_surface"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/drawer_btn_reload"
-            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="56dp"
             android:layout_marginTop="6dp"
-            android:text="@string/reload_page"
-            android:textColor="@color/muse_blue"
-            app:backgroundTint="@color/glass_white"
-            app:cornerRadius="24dp"
-            app:icon="@drawable/ic_refresh"
-            app:iconTint="@color/muse_blue"
-            app:strokeColor="@color/glass_border"
-            app:strokeWidth="1dp" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
 
-        <Button
+            <ImageView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/drawer_chip_orange"
+                android:padding="8dp"
+                android:src="@drawable/ic_refresh"
+                android:tint="@color/chip_orange_icon" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="@string/reload_page"
+                android:textColor="@color/expressive_on_surface"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/drawer_btn_settings"
-            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="56dp"
             android:layout_marginTop="6dp"
-            android:text="@string/settings"
-            android:textColor="@color/muse_blue"
-            app:backgroundTint="@color/glass_white"
-            app:cornerRadius="24dp"
-            app:icon="@drawable/ic_settings"
-            app:iconTint="@color/muse_blue"
-            app:strokeColor="@color/glass_border"
-            app:strokeWidth="1dp" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
 
-        <Button
+            <ImageView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/drawer_chip_purple"
+                android:padding="8dp"
+                android:src="@drawable/ic_settings"
+                android:tint="@color/chip_purple_icon" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="@string/settings"
+                android:textColor="@color/expressive_on_surface"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/drawer_btn_ip"
-            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="56dp"
             android:layout_marginTop="6dp"
-            android:text="@string/check_ip"
-            android:textColor="@color/muse_blue"
-            app:backgroundTint="@color/glass_white"
-            app:cornerRadius="24dp"
-            app:icon="@drawable/ic_public"
-            app:iconTint="@color/muse_blue"
-            app:strokeColor="@color/glass_border"
-            app:strokeWidth="1dp" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
+
+            <ImageView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/drawer_chip_teal"
+                android:padding="8dp"
+                android:src="@drawable/ic_public"
+                android:tint="@color/chip_teal_icon" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="@string/check_ip"
+                android:textColor="@color/expressive_on_surface"
+                android:textSize="16sp" />
+        </LinearLayout>
 
     </LinearLayout>
 

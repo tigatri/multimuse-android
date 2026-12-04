@@ -1,14 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="lavender_background">#F3F0FA</color>
-    <color name="lavender_surface">#E9E4F8</color>
-    <color name="lavender_border">#D9D2F0</color>
-    <color name="muse_blue">#2563EB</color>
-    <color name="drawer_green">#22C55E</color>
-    <color name="drawer_purple">#7C3AED</color>
-    <color name="ink">#1A1A2E</color>
-    <!-- Tema kaca (glassmorphism, mode terang): permukaan + border kaca. -->
-    <color name="glass_white">#99FFFFFF</color>
-    <color name="glass_border">#A6FFFFFF</color>
-    <color name="glass_blue_button">#BF2563EB</color>
+    <!-- Palet Material 3 Expressive (mode terang). Nilai mode gelap ada di
+         res/values-night/colors.xml dengan nama yang sama. -->
+    <color name="expressive_primary">#6750A4</color>
+    <color name="expressive_on_primary">#FFFFFF</color>
+    <color name="expressive_primary_container">#EADDFF</color>
+    <color name="expressive_on_primary_container">#21005D</color>
+    <color name="expressive_background">#F6F2FA</color>
+    <color name="expressive_surface">#FFFFFF</color>
+    <color name="expressive_surface_variant">#E7E0EC</color>
+    <color name="expressive_on_surface">#1D1B20</color>
+    <color name="expressive_on_surface_variant">#49454F</color>
+
+    <!-- Chip ikon drawer: latar tint pastel + ikon lebih gelap. -->
+    <color name="chip_green_bg">#C8E6C9</color>
+    <color name="chip_green_icon">#2E7D32</color>
+    <color name="chip_blue_bg">#BBDEFB</color>
+    <color name="chip_blue_icon">#1565C0</color>
+    <color name="chip_orange_bg">#FFE0B2</color>
+    <color name="chip_orange_icon">#E65100</color>
+    <color name="chip_purple_bg">#E1BEE7</color>
+    <color name="chip_purple_icon">#6A1B9A</color>
+    <color name="chip_teal_bg">#B2DFDB</color>
+    <color name="chip_teal_icon">#00695C</color>
 </resources>

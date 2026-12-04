@@ -2,7 +2,7 @@
 <resources>
     <!-- Tema untuk Activity berbasis View (AccountWebActivity). -->
     <style name="Theme.MultiMuse" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/muse_blue</item>
-        <item name="android:windowBackground">@color/lavender_background</item>
+        <item name="colorPrimary">@color/expressive_primary</item>
+        <item name="android:windowBackground">@color/expressive_background</item>
     </style>
 </resources>

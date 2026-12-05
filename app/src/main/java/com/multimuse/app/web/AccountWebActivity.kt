@@ -1,11 +1,13 @@
 package com.multimuse.app.web
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Process
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -73,11 +75,13 @@ import kotlin.system.exitProcess
  * Login dilakukan pengguna sendiri di halaman muse.ai asli — aplikasi
  * tidak pernah meminta, membaca, atau menyimpan kredensial.
  *
- * Menu navigasi (drawer) tampil di atas halaman WebView ini dan bisa
- * dibuka/ditutup dari tombol menu di bar browser, tombol ✕ di drawer,
- * atau dengan mengetuk area gelap di luar drawer. Isinya: Akun (daftar
- * akun + Tambah Akun), Muse Home, Pengaturan, Keluar. Halaman di-reload
- * dengan menarik layar ke bawah (pull-to-refresh).
+ * Menu navigasi (drawer) PERSISTEN di kiri halaman WebView ini: selalu
+ * tampil — diperluas 280dp (ikon + label) atau diminimalkan jadi rel
+ * ikon 76dp — dan konten (bar atas + WebView) mengambil sisa lebar.
+ * Tombol ☰ di bar atas dan chevron di kepala drawer adalah saklar
+ * perluas/minimalkan, bukan buka/tutup. Isi drawer: Akun (daftar akun +
+ * Tambah Akun), Muse Home, Pengaturan, Keluar. Halaman di-reload dengan
+ * menarik layar ke bawah (pull-to-refresh).
  *
  * Urutan penting di onCreate():
  *   1. baca accountId dari Intent,
@@ -90,11 +94,22 @@ class AccountWebActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private lateinit var repository: AccountRepository
     private lateinit var drawerPanel: View
-    private lateinit var drawerScrim: View
+    private lateinit var drawerHeader: LinearLayout
+    private lateinit var drawerTitleTexts: LinearLayout
+    private lateinit var drawerChevron: Button
+    private lateinit var drawerQuickActionsLabel: TextView
+    private lateinit var drawerAccountsLabel: TextView
+    private lateinit var drawerHomeLabel: TextView
+    private lateinit var drawerSettingsLabel: TextView
+    private lateinit var drawerExitLabel: TextView
     private var accountId: String = ""
     private var accountName: String = ""
     private var privateMode: Boolean = false
-    private var drawerOpen = false
+    // Drawer persisten: tidak pernah hilang total — paling kecil adalah
+    // rel ikon 76dp. Lebar harus sama dengan halaman awal (lihat
+    // ExpressiveDrawerExpandedWidth / ExpressiveDrawerRailWidth).
+    private var drawerExpanded = false
+    private var drawerWidthAnimator: ValueAnimator? = null
     // Daftar akun di dalam drawer: expand/collapse lewat baris "Akun".
     private lateinit var accountsContainer: LinearLayout
     private lateinit var accountsChevron: TextView
@@ -168,7 +183,14 @@ class AccountWebActivity : ComponentActivity() {
         setContentView(R.layout.activity_web)
 
         drawerPanel = findViewById(R.id.drawer_panel)
-        drawerScrim = findViewById(R.id.drawer_scrim)
+        drawerHeader = findViewById(R.id.drawer_header)
+        drawerTitleTexts = findViewById(R.id.drawer_title_texts)
+        drawerChevron = findViewById(R.id.drawer_btn_chevron)
+        drawerQuickActionsLabel = findViewById(R.id.drawer_quick_actions_label)
+        drawerAccountsLabel = findViewById(R.id.drawer_btn_accounts_label)
+        drawerHomeLabel = findViewById(R.id.drawer_btn_home_label)
+        drawerSettingsLabel = findViewById(R.id.drawer_btn_settings_label)
+        drawerExitLabel = findViewById(R.id.drawer_btn_exit_label)
         settingsOverlay = findViewById(R.id.settings_overlay)
         settingsOverlay.setContent {
             val settings by settingsViewModel.settings.collectAsState()
@@ -236,16 +258,20 @@ class AccountWebActivity : ComponentActivity() {
                 }
             }
         }
-        // Drawer mulai tersembunyi di luar layar kiri (tetap ter-layout agar
-        // lebarnya diketahui saat pertama dibuka).
-        drawerPanel.post { drawerPanel.translationX = -drawerPanel.width.toFloat() }
-        drawerScrim.setOnClickListener { setDrawer(false) }
-        findViewById<View>(R.id.drawer_btn_close).setOnClickListener { setDrawer(false) }
+        // Drawer persisten: default mengikuti lebar layar (>= 600dp
+        // diperluas, HP diminimalkan jadi rel ikon) — sama seperti
+        // halaman awal. Lebar awal dipasang tanpa animasi.
+        drawerExpanded = resources.configuration.screenWidthDp >= 600
+        drawerPanel.layoutParams.width = dp(if (drawerExpanded) 280 else 76)
+        updateDrawerViews()
+        // Chevron di kepala drawer = saklar perluas/minimalkan.
+        drawerChevron.setOnClickListener { setDrawerExpanded(!drawerExpanded) }
 
         findViewById<TextView>(R.id.web_account_title).text = accountName
         findViewById<TextView>(R.id.web_tab_pill).text = "$accountName · muse.ai"
+        // Tombol ☰ di bar atas = saklar perluas/minimalkan drawer.
         findViewById<Button>(R.id.web_btn_menu).setOnClickListener {
-            setDrawer(!drawerOpen)
+            setDrawerExpanded(!drawerExpanded)
         }
 
         // Daftar akun di dalam drawer.
@@ -262,8 +288,7 @@ class AccountWebActivity : ComponentActivity() {
         }
         findViewById<View>(R.id.drawer_btn_settings).setOnClickListener {
             // Pengaturan tampil sebagai OVERLAY di atas WebView — tidak
-            // kembali ke halaman depan aplikasi.
-            setDrawer(false)
+            // kembali ke halaman depan aplikasi. Drawer tetap tampil.
             showSettingsOverlay()
         }
         findViewById<View>(R.id.drawer_btn_exit).setOnClickListener {
@@ -326,7 +351,6 @@ class AccountWebActivity : ComponentActivity() {
             override fun handleOnBackPressed() {
                 when {
                     showSettings -> hideSettingsOverlay()
-                    drawerOpen -> setDrawer(false)
                     ::webView.isInitialized && webView.canGoBack() -> webView.goBack()
                     else -> {
                         isEnabled = false
@@ -337,7 +361,56 @@ class AccountWebActivity : ComponentActivity() {
         })
     }
 
-    /** Tampilkan / sembunyikan menu navigasi dengan animasi geser. */
+    /** Perluas/minimalkan drawer persisten dengan animasi lebar. */
+    private fun setDrawerExpanded(expanded: Boolean) {
+        if (drawerExpanded == expanded) return
+        drawerExpanded = expanded
+        updateDrawerViews()
+        val target = dp(if (expanded) 280 else 76)
+        val params = drawerPanel.layoutParams
+        val start = params.width
+        if (start == target) return
+        drawerWidthAnimator?.cancel()
+        drawerWidthAnimator = ValueAnimator.ofInt(start, target).apply {
+            duration = 200
+            addUpdateListener { anim ->
+                drawerPanel.layoutParams.width = anim.animatedValue as Int
+                drawerPanel.requestLayout()
+            }
+            start()
+        }
+    }
+
+    /**
+     * Sesuaikan isi drawer dengan keadaannya: diperluas = ikon + label
+     * lengkap; diminimalkan = rel ikon saja (label disembunyikan, kepala
+     * drawer ditumpuk vertikal, daftar akun jadi deretan avatar).
+     */
+    private fun updateDrawerViews() {
+        val expanded = drawerExpanded
+        // Logo 56dp butuh ruang: rel 76dp hanya muat padding horizontal 8dp.
+        drawerPanel.setPadding(dp(if (expanded) 12 else 8), dp(12), dp(if (expanded) 12 else 8), dp(12))
+        drawerHeader.orientation =
+            if (expanded) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        drawerHeader.gravity =
+            if (expanded) Gravity.CENTER_VERTICAL else Gravity.CENTER_HORIZONTAL
+        drawerTitleTexts.visibility = if (expanded) View.VISIBLE else View.GONE
+        drawerChevron.text = if (expanded) "‹" else "›"
+        drawerChevron.contentDescription = getString(
+            if (expanded) R.string.drawer_collapse else R.string.drawer_expand
+        )
+        drawerQuickActionsLabel.visibility = if (expanded) View.VISIBLE else View.GONE
+        drawerAccountsLabel.visibility = if (expanded) View.VISIBLE else View.GONE
+        drawerHomeLabel.visibility = if (expanded) View.VISIBLE else View.GONE
+        drawerSettingsLabel.visibility = if (expanded) View.VISIBLE else View.GONE
+        drawerExitLabel.visibility = if (expanded) View.VISIBLE else View.GONE
+        // Daftar akun: diperluas menjorok 52dp, rel ikon tanpa jorokan.
+        accountsContainer.setPadding(dp(if (expanded) 52 else 0), 0, 0, 0)
+        // Daftar akun bisa berubah selagi drawer diminimalkan (mis. akun
+        // baru ditambah dari layar utama) — gambar ulang bila sedang dibuka.
+        if (accountsExpanded) refreshDrawerAccounts()
+    }
+
     /** Tampilkan overlay Pengaturan di atas WebView. */
     private fun showSettingsOverlay() {
         showSettings = true
@@ -348,21 +421,6 @@ class AccountWebActivity : ComponentActivity() {
     private fun hideSettingsOverlay() {
         showSettings = false
         settingsOverlay.visibility = View.GONE
-    }
-
-    private fun setDrawer(open: Boolean) {
-        drawerOpen = open
-        if (open) {
-            drawerScrim.visibility = View.VISIBLE
-            drawerPanel.animate().translationX(0f).setDuration(200).start()
-            // Daftar akun bisa berubah selagi drawer tertutup (mis. akun
-            // baru ditambah dari layar utama) — segarkan bila sedang dibuka.
-            if (accountsExpanded) refreshDrawerAccounts()
-        } else {
-            drawerScrim.visibility = View.GONE
-            drawerPanel.animate().translationX(-drawerPanel.width.toFloat())
-                .setDuration(200).start()
-        }
     }
 
     /** Expand/collapse daftar akun di dalam drawer. */
@@ -392,11 +450,14 @@ class AccountWebActivity : ComponentActivity() {
      * ditandai centang + sorotan; ketuk baris akun lain = pindah ke
      * WebView akun itu lewat [openAccount] (mekanisme switch yang sudah
      * ada). Baris terakhir "+ Tambah Akun" memakai alur tambah akun lama
-     * dari drawer ini.
+     * dari drawer ini. Saat drawer diminimalkan, daftar jadi deretan
+     * avatar huruf saja (tetap bisa diketuk) dan "+ Tambah Akun" jadi
+     * ikon "+" saja.
      */
     private fun refreshDrawerAccounts() {
         lifecycleScope.launch {
             val list = runCatching { repository.accounts() }.getOrDefault(emptyList())
+            val minimized = !drawerExpanded
             accountsContainer.removeAllViews()
             list.forEachIndexed { index, account ->
                 val isActive = account.id == accountId
@@ -419,12 +480,13 @@ class AccountWebActivity : ComponentActivity() {
                     if (isActive) {
                         setBackgroundResource(R.drawable.drawer_row_active_background)
                     }
+                    // Nama akun sebagai deskripsi aksesibilitas (khususnya
+                    // saat diminimalkan, saat nama tidak terlihat).
+                    contentDescription = account.name
                     setOnClickListener {
-                        if (isActive) {
-                            setDrawer(false)
-                        } else {
-                            openAccount(account)
-                        }
+                        // Drawer persisten: tidak menutup sendiri. Ketuk
+                        // akun aktif tidak melakukan apa-apa.
+                        if (!isActive) openAccount(account)
                     }
                 }
                 val avatar = TextView(this@AccountWebActivity).apply {
@@ -436,28 +498,30 @@ class AccountWebActivity : ComponentActivity() {
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(getColor(chipIcon))
                 }
-                val name = TextView(this@AccountWebActivity).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
-                    )
-                    setPadding(dp(12), 0, 0, 0)
-                    text = account.name
-                    textSize = 15f
-                    setTextColor(getColor(R.color.expressive_on_surface))
-                    if (isActive) typeface = Typeface.DEFAULT_BOLD
-                    maxLines = 1
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                }
                 row.addView(avatar)
-                row.addView(name)
-                if (isActive) {
-                    val check = TextView(this@AccountWebActivity).apply {
-                        text = "✓"
-                        textSize = 16f
-                        typeface = Typeface.DEFAULT_BOLD
-                        setTextColor(getColor(R.color.expressive_primary))
+                if (!minimized) {
+                    val name = TextView(this@AccountWebActivity).apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+                        )
+                        setPadding(dp(12), 0, 0, 0)
+                        text = account.name
+                        textSize = 15f
+                        setTextColor(getColor(R.color.expressive_on_surface))
+                        if (isActive) typeface = Typeface.DEFAULT_BOLD
+                        maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
                     }
-                    row.addView(check)
+                    row.addView(name)
+                    if (isActive) {
+                        val check = TextView(this@AccountWebActivity).apply {
+                            text = "✓"
+                            textSize = 16f
+                            typeface = Typeface.DEFAULT_BOLD
+                            setTextColor(getColor(R.color.expressive_primary))
+                        }
+                        row.addView(check)
+                    }
                 }
                 accountsContainer.addView(row)
             }
@@ -476,6 +540,7 @@ class AccountWebActivity : ComponentActivity() {
                     android.R.attr.selectableItemBackground, outValue, true
                 )
                 foreground = getDrawable(outValue.resourceId)
+                contentDescription = getString(R.string.drawer_add_account)
                 setOnClickListener { addAccountFromDrawer() }
             }
             val addIcon = ImageView(this@AccountWebActivity).apply {
@@ -485,17 +550,19 @@ class AccountWebActivity : ComponentActivity() {
                 setImageResource(R.drawable.ic_add)
                 setColorFilter(getColor(R.color.chip_green_icon))
             }
-            val addLabel = TextView(this@AccountWebActivity).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
-                )
-                setPadding(dp(12), 0, 0, 0)
-                setText(R.string.drawer_add_account)
-                textSize = 15f
-                setTextColor(getColor(R.color.expressive_on_surface))
-            }
             addRow.addView(addIcon)
-            addRow.addView(addLabel)
+            if (!minimized) {
+                val addLabel = TextView(this@AccountWebActivity).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+                    )
+                    setPadding(dp(12), 0, 0, 0)
+                    setText(R.string.drawer_add_account)
+                    textSize = 15f
+                    setTextColor(getColor(R.color.expressive_on_surface))
+                }
+                addRow.addView(addLabel)
+            }
             accountsContainer.addView(addRow)
         }
     }

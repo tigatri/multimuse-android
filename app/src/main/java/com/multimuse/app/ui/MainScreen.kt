@@ -3,6 +3,7 @@ package com.multimuse.app.ui
 import android.app.Activity
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,6 +33,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -47,15 +50,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -65,14 +65,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,11 +92,12 @@ import com.multimuse.app.ui.theme.DrawerChipPurple
 import com.multimuse.app.ui.theme.DrawerChipTeal
 import com.multimuse.app.ui.theme.ExpressiveCardShape
 import com.multimuse.app.ui.theme.ExpressiveDialogShape
+import com.multimuse.app.ui.theme.ExpressiveDrawerRailWidth
+import com.multimuse.app.ui.theme.ExpressiveDrawerExpandedWidth
 import com.multimuse.app.ui.theme.ExpressiveDrawerShape
 import com.multimuse.app.ui.theme.ExpressivePillShape
 import com.multimuse.app.ui.theme.avatarColorFor
 import com.multimuse.app.ui.theme.statusPillColors
-import kotlinx.coroutines.launch
 
 /**
  * Layar utama: drawer (sidebar) ala replika web MultiMuse + konten.
@@ -112,8 +111,6 @@ fun MainScreen(
 ) {
     val accounts by viewModel.accounts.collectAsState()
     val activeId by viewModel.activeAccountId.collectAsState()
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
-    val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val message = viewModel.message
     // Activity asli (bukan context Dialog) — dipakai untuk recreate saat
@@ -165,127 +162,141 @@ fun MainScreen(
         }
     }
 
-    fun closeDrawer() {
-        scope.launch { drawerState.close() }
-    }
-
     // Latar mengikuti skema warna Expressive (terang/gelap).
-    Box(
+    // Drawer PERSISTEN: selalu tampil sebagai panel di kiri (bukan
+    // overlay) — diperluas 280dp atau diminimalkan jadi rel ikon 76dp.
+    // Konten mengambil sisa lebar (push layout) dan menyesuaikan diri.
+    // Default mengikuti lebar layar: >= 600dp diperluas, HP (< 600dp)
+    // diminimalkan; pengguna bisa memperluas lewat tombol ☰ atau chevron.
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        drawerContent = {
-            ModalDrawerSheet(
-                drawerContainerColor = MaterialTheme.colorScheme.surface,
-                drawerShape = ExpressiveDrawerShape
+        val wide = maxWidth >= 600.dp
+        var drawerExpanded by remember(wide) { mutableStateOf(wide) }
+        val drawerWidth by animateDpAsState(
+            targetValue = if (drawerExpanded) ExpressiveDrawerExpandedWidth
+            else ExpressiveDrawerRailWidth
+        )
+        Row(modifier = Modifier.fillMaxSize()) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = ExpressiveDrawerShape,
+                modifier = Modifier
+                    .width(drawerWidth)
+                    .fillMaxHeight()
             ) {
                 DrawerContent(
+                    expanded = drawerExpanded,
+                    onToggleDrawer = { drawerExpanded = !drawerExpanded },
                     isAdding = viewModel.isAddingAccount,
                     currentScreen = viewModel.currentScreen,
                     onAddAccount = { viewModel.addAccount() },
                     onHome = {
                         // Kembali ke halaman depan aplikasi (daftar akun).
-                        closeDrawer()
+                        // Drawer tetap tampil — tidak menutup sendiri.
                         viewModel.showScreen(Screen.ACCOUNTS)
                     },
                     onReload = {
                         // Refresh halaman akun aktif: buka ulang WebView-nya.
-                        closeDrawer()
                         viewModel.activeAccount()?.let { onOpenAccount(it) }
                     },
-                    onSettings = {
-                        closeDrawer()
-                        viewModel.showScreen(Screen.SETTINGS)
-                    },
-                    onIpCheck = {
-                        closeDrawer()
-                        viewModel.showScreen(Screen.IP_CHECK)
-                    }
+                    onSettings = { viewModel.showScreen(Screen.SETTINGS) },
+                    onIpCheck = { viewModel.showScreen(Screen.IP_CHECK) }
                 )
             }
-        }
-    ) {
-        Scaffold(
-            containerColor = Color.Transparent,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-            topBar = {
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ),
-                    title = {
-                        Text(
-                            stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 28.sp),
-                            fontWeight = FontWeight.Bold
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.menu))
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = { viewModel.showScreen(Screen.IP_CHECK) }) {
-                            Icon(Icons.Default.Public, contentDescription = stringResource(R.string.check_ip))
-                        }
-                        IconButton(onClick = { viewModel.showScreen(Screen.SETTINGS) }) {
-                            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings))
-                        }
-                    }
-                )
-            }
-        ) { padding ->
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
+                    .weight(1f)
+                    .fillMaxHeight()
             ) {
-                when (viewModel.currentScreen) {
-                    Screen.ACCOUNTS -> AccountsContent(
-                        accounts = accounts,
-                        activeId = activeId,
-                        onOpenAccount = onOpenAccount,
-                        onAddAccount = { viewModel.addAccount() },
-                        isAdding = viewModel.isAddingAccount,
-                        menuFor = menuFor,
-                        onMenuForChange = { menuFor = it },
-                        onRenameRequest = { renameTarget = it; renameText = it.name },
-                        onRemoveRequest = { removeTarget = it },
-                        selectionMode = selectionMode,
-                        selectedIds = selectedIds,
-                        onToggleSelect = toggleSelect,
-                        onLongPressAccount = longPressAccount,
-                        onExitSelection = exitSelection,
-                        onDeleteSelected = { showDeleteSelected = true }
-                    )
-                    // Pengaturan tampil sebagai OVERLAY (dialog) di atas daftar
-                    // akun, bukan mengganti halaman — kontennya tetap sama.
-                    Screen.SETTINGS -> AccountsContent(
-                        accounts = accounts,
-                        activeId = activeId,
-                        onOpenAccount = onOpenAccount,
-                        onAddAccount = { viewModel.addAccount() },
-                        isAdding = viewModel.isAddingAccount,
-                        menuFor = menuFor,
-                        onMenuForChange = { menuFor = it },
-                        onRenameRequest = { renameTarget = it; renameText = it.name },
-                        onRemoveRequest = { removeTarget = it },
-                        selectionMode = selectionMode,
-                        selectedIds = selectedIds,
-                        onToggleSelect = toggleSelect,
-                        onLongPressAccount = longPressAccount,
-                        onExitSelection = exitSelection,
-                        onDeleteSelected = { showDeleteSelected = true }
-                    )
-                    Screen.IP_CHECK -> IpCheckScreen(viewModel = viewModel)
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    containerColor = Color.Transparent,
+                    snackbarHost = { SnackbarHost(snackbarHostState) },
+                    topBar = {
+                        TopAppBar(
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            ),
+                            title = {
+                                Text(
+                                    stringResource(R.string.app_name),
+                                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 28.sp),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            },
+                            navigationIcon = {
+                                IconButton(onClick = { drawerExpanded = !drawerExpanded }) {
+                                    Icon(
+                                        Icons.Default.Menu,
+                                        contentDescription = stringResource(
+                                            if (drawerExpanded) R.string.drawer_collapse
+                                            else R.string.drawer_expand
+                                        )
+                                    )
+                                }
+                            },
+                            actions = {
+                                IconButton(onClick = { viewModel.showScreen(Screen.IP_CHECK) }) {
+                                    Icon(Icons.Default.Public, contentDescription = stringResource(R.string.check_ip))
+                                }
+                                IconButton(onClick = { viewModel.showScreen(Screen.SETTINGS) }) {
+                                    Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings))
+                                }
+                            }
+                        )
+                    }
+                ) { padding ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(padding)
+                    ) {
+                        when (viewModel.currentScreen) {
+                            Screen.ACCOUNTS -> AccountsContent(
+                                accounts = accounts,
+                                activeId = activeId,
+                                onOpenAccount = onOpenAccount,
+                                onAddAccount = { viewModel.addAccount() },
+                                isAdding = viewModel.isAddingAccount,
+                                menuFor = menuFor,
+                                onMenuForChange = { menuFor = it },
+                                onRenameRequest = { renameTarget = it; renameText = it.name },
+                                onRemoveRequest = { removeTarget = it },
+                                selectionMode = selectionMode,
+                                selectedIds = selectedIds,
+                                onToggleSelect = toggleSelect,
+                                onLongPressAccount = longPressAccount,
+                                onExitSelection = exitSelection,
+                                onDeleteSelected = { showDeleteSelected = true }
+                            )
+                            // Pengaturan tampil sebagai OVERLAY (dialog) di atas daftar
+                            // akun, bukan mengganti halaman — kontennya tetap sama.
+                            Screen.SETTINGS -> AccountsContent(
+                                accounts = accounts,
+                                activeId = activeId,
+                                onOpenAccount = onOpenAccount,
+                                onAddAccount = { viewModel.addAccount() },
+                                isAdding = viewModel.isAddingAccount,
+                                menuFor = menuFor,
+                                onMenuForChange = { menuFor = it },
+                                onRenameRequest = { renameTarget = it; renameText = it.name },
+                                onRemoveRequest = { removeTarget = it },
+                                selectionMode = selectionMode,
+                                selectedIds = selectedIds,
+                                onToggleSelect = toggleSelect,
+                                onLongPressAccount = longPressAccount,
+                                onExitSelection = exitSelection,
+                                onDeleteSelected = { showDeleteSelected = true }
+                            )
+                            Screen.IP_CHECK -> IpCheckScreen(viewModel = viewModel)
+                        }
+                    }
                 }
             }
         }
-    }
     }
 
     // Pengaturan sebagai overlay dengan tombol tutup (X).
@@ -396,6 +407,8 @@ fun MainScreen(
 
 @Composable
 private fun DrawerContent(
+    expanded: Boolean,
+    onToggleDrawer: () -> Unit,
     isAdding: Boolean,
     currentScreen: Screen,
     onAddAccount: () -> Unit,
@@ -407,38 +420,75 @@ private fun DrawerContent(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(if (expanded) 12.dp else 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Logo Expressive: lingkaran primary besar berisi M putih.
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        "M",
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 24.sp
-                    )
+            if (expanded) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Logo Expressive: lingkaran primary besar berisi M putih.
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "M",
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 24.sp
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "Multi-Account 1.0",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    // Chevron: saklar perluas/minimalkan drawer (bukan tutup).
+                    IconButton(onClick = onToggleDrawer) {
+                        Icon(
+                            Icons.Default.ChevronLeft,
+                            contentDescription = stringResource(R.string.drawer_collapse)
+                        )
+                    }
                 }
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(
-                        stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "Multi-Account 1.0",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            } else {
+                // Rel ikon: logo + chevron ditumpuk vertikal, tetap di tengah.
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "M",
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 24.sp
+                        )
+                    }
+                    IconButton(onClick = onToggleDrawer) {
+                        Icon(
+                            Icons.Default.ChevronRight,
+                            contentDescription = stringResource(R.string.drawer_expand)
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -446,12 +496,14 @@ private fun DrawerContent(
 
         item {
             Spacer(Modifier.height(12.dp))
-            Text(
-                stringResource(R.string.drawer_quick_actions),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(6.dp))
+            if (expanded) {
+                Text(
+                    stringResource(R.string.drawer_quick_actions),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(6.dp))
+            }
             DrawerItem(
                 icon = Icons.Default.Add,
                 label = if (isAdding) stringResource(R.string.adding_account)
@@ -459,6 +511,7 @@ private fun DrawerContent(
                 chipBackground = DrawerChipGreen.background,
                 chipIconColor = DrawerChipGreen.icon,
                 selected = false,
+                expanded = expanded,
                 enabled = !isAdding,
                 onClick = onAddAccount,
                 trailing = {
@@ -477,6 +530,7 @@ private fun DrawerContent(
                 chipBackground = DrawerChipBlue.background,
                 chipIconColor = DrawerChipBlue.icon,
                 selected = currentScreen == Screen.ACCOUNTS,
+                expanded = expanded,
                 onClick = onHome
             )
             Spacer(Modifier.height(6.dp))
@@ -486,6 +540,7 @@ private fun DrawerContent(
                 chipBackground = DrawerChipOrange.background,
                 chipIconColor = DrawerChipOrange.icon,
                 selected = false,
+                expanded = expanded,
                 onClick = onReload
             )
             Spacer(Modifier.height(6.dp))
@@ -495,6 +550,7 @@ private fun DrawerContent(
                 chipBackground = DrawerChipPurple.background,
                 chipIconColor = DrawerChipPurple.icon,
                 selected = currentScreen == Screen.SETTINGS,
+                expanded = expanded,
                 onClick = onSettings
             )
             Spacer(Modifier.height(6.dp))
@@ -504,6 +560,7 @@ private fun DrawerContent(
                 chipBackground = DrawerChipTeal.background,
                 chipIconColor = DrawerChipTeal.icon,
                 selected = currentScreen == Screen.IP_CHECK,
+                expanded = expanded,
                 onClick = onIpCheck
             )
         }
@@ -513,6 +570,10 @@ private fun DrawerContent(
 /**
  * Satu baris menu drawer Expressive: chip ikon berwarna + label.
  * Menu aktif disorot pil primaryContainer selebar baris (lihat mockup).
+ * Saat drawer diminimalkan: hanya chip ikon (label jadi contentDescription
+ * agar tetap terbaca pembaca layar); indikator putar "menambah akun"
+ * tidak ditampilkan di rel — tombol + Tambah Akun di konten tetap
+ * menampilkannya.
  */
 @Composable
 private fun DrawerItem(
@@ -521,10 +582,35 @@ private fun DrawerItem(
     chipBackground: Color,
     chipIconColor: Color,
     selected: Boolean,
+    expanded: Boolean,
     enabled: Boolean = true,
     onClick: () -> Unit,
     trailing: @Composable (() -> Unit)? = null
 ) {
+    if (!expanded) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(ExpressivePillShape)
+                .background(
+                    if (selected) MaterialTheme.colorScheme.primaryContainer
+                    else Color.Transparent
+                )
+                .clickable(enabled = enabled, onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(chipBackground),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = label, tint = chipIconColor)
+            }
+        }
+        return
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()

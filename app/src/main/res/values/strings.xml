@@ -26,6 +26,8 @@
     <string name="drawer_exit">Keluar</string>
     <string name="drawer_workspace">WORKSPACE</string>
     <string name="drawer_quick_actions">QUICK ACTIONS</string>
+    <string name="drawer_expand">Perluas drawer</string>
+    <string name="drawer_collapse">Minimalkan drawer</string>
     <string name="menu">Menu</string>
     <string name="account_options">Opsi akun</string>
     <string name="open">Open</string>

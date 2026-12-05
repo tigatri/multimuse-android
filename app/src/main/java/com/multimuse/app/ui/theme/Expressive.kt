@@ -21,6 +21,11 @@ import androidx.compose.ui.unit.dp
 /** Kartu akun: sudut 28dp. */
 val ExpressiveCardShape = RoundedCornerShape(28.dp)
 
+/** Lebar drawer persisten: diperluas 280dp, diminimalkan jadi rel ikon 76dp.
+ *  Dipakai SAMA di halaman awal (Compose) dan halaman WebView (XML/kode). */
+val ExpressiveDrawerExpandedWidth = 280.dp
+val ExpressiveDrawerRailWidth = 76.dp
+
 /** Dialog Pengaturan: sudut 32dp. */
 val ExpressiveDialogShape = RoundedCornerShape(32.dp)
 

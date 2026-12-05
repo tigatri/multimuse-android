@@ -26,6 +26,8 @@
     <string name="drawer_exit">Exit</string>
     <string name="drawer_workspace">WORKSPACE</string>
     <string name="drawer_quick_actions">QUICK ACTIONS</string>
+    <string name="drawer_expand">Expand drawer</string>
+    <string name="drawer_collapse">Collapse drawer</string>
     <string name="menu">Menu</string>
     <string name="account_options">Account options</string>
     <string name="open">Open</string>
